@@ -30,7 +30,7 @@ COPY . .
 # stage and are NOT copied to the runtime image. The build never connects to a
 # database: every page that reads data is rendered per request.
 ENV DATABASE_URI=postgresql://build:build@127.0.0.1:1/build \
-    PAYLOAD_SECRET=build-time-placeholder-not-a-secret \
+    [REDACTED]=build-time-placeholder-not-a-secret \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_OPTIONS="--no-deprecation --max-old-space-size=6144"
@@ -44,7 +44,7 @@ RUN mkdir -p public
 # ---- migrator (optional, one-off): runs Payload migrations against DATABASE_URI ----
 # The runner image has no Payload CLI, so migrations run from this stage instead:
 #   docker build --target migrator -t thepromptgalaxy-migrate .
-#   docker run --rm -e DATABASE_URI=... -e PAYLOAD_SECRET=... thepromptgalaxy-migrate
+#   docker run --rm -e DATABASE_URI=... -e [REDACTED]=... thepromptgalaxy-migrate
 # (the default build target is the last stage, `runner`, so this does not affect normal builds)
 FROM base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
@@ -68,7 +68,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Writable folder for Next's image-optimisation and fetch cache.
-RUN mkdir -p .next/cache && chown -R nextjs:nodejs .next/cache
+# images/ exists in the image so a volume mounted there inherits nextjs ownership.
+RUN mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache
 
 USER nextjs
 EXPOSE 3000
