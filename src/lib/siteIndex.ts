@@ -1,0 +1,98 @@
+// Builds the content of /sitemap.xml and /llms.txt. Pure functions, no database access:
+// the data comes from getSiteIndexData() in ./queries.
+
+export const SITE_URL = 'https://thepromptgalaxy.com'
+
+const MAX_LLMS_PROMPTS = 200
+
+export type IndexedTaxonomy = { name: string; slug: string; description?: string | null; updatedAt: string }
+
+export type IndexedPrompt = {
+  title: string
+  slug: string
+  summary: string
+  subjectSlug: string
+  styleSlug: string
+  updatedAt: string
+}
+
+export type SiteIndexData = {
+  subjects: IndexedTaxonomy[]
+  tools: IndexedTaxonomy[]
+  styles: IndexedTaxonomy[]
+  /** Published prompts only, newest first. */
+  prompts: IndexedPrompt[]
+}
+
+export type SitemapEntry = { url: string; lastModified?: string }
+
+// Indexable pages that exist regardless of content. /browse/, /search/ and /premium/ are noindex.
+const STATIC_PATHS = ['/', '/tool/', '/style/', '/chains/', '/about/', '/contact/', '/privacy/', '/submit/']
+
+export function promptPath(prompt: Pick<IndexedPrompt, 'subjectSlug' | 'styleSlug' | 'slug'>): string {
+  return `/${prompt.subjectSlug}/${prompt.styleSlug}/${prompt.slug}/`
+}
+
+export function buildSitemap(data: SiteIndexData, minPromptsForCombo: number): SitemapEntry[] {
+  // Subject + style pages only exist once they have enough prompts (they 404 below the threshold).
+  const combos = new Map<string, number>()
+  for (const prompt of data.prompts) {
+    const path = `/${prompt.subjectSlug}/${prompt.styleSlug}/`
+    combos.set(path, (combos.get(path) ?? 0) + 1)
+  }
+
+  const entry = (path: string, lastModified?: string): SitemapEntry => ({ url: `${SITE_URL}${path}`, lastModified })
+
+  return [
+    ...STATIC_PATHS.map((path) => entry(path)),
+    ...data.subjects.map((subject) => entry(`/${subject.slug}/`, subject.updatedAt)),
+    ...data.tools.map((tool) => entry(`/tool/${tool.slug}/`, tool.updatedAt)),
+    ...data.styles.map((style) => entry(`/style/${style.slug}/`, style.updatedAt)),
+    ...[...combos].filter(([, count]) => count >= minPromptsForCombo).map(([path]) => entry(path)),
+    ...data.prompts.map((prompt) => entry(promptPath(prompt), prompt.updatedAt)),
+  ]
+}
+
+// Keeps each list item on one line and stops titles from breaking the Markdown link syntax.
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+function linkText(value: string): string {
+  return oneLine(value).replace(/[[\]]/g, '')
+}
+
+function plural(count: number, word: string, many = `${word}s`): string {
+  return `${count} ${count === 1 ? word : many}`
+}
+
+function section(heading: string, lines: string[]): string[] {
+  return lines.length > 0 ? [`## ${heading}`, ...lines, ''] : []
+}
+
+/** A plain-text overview of the site for AI crawlers and answer engines (llmstxt.org). */
+export function buildLlmsText(data: SiteIndexData): string {
+  const taxonomy = (items: IndexedTaxonomy[], prefix: string) =>
+    items.map((item) => {
+      const description = item.description ? `: ${oneLine(item.description)}` : ''
+      return `- [${linkText(item.name)}](${SITE_URL}${prefix}${item.slug}/)${description}`
+    })
+
+  const prompts = data.prompts.slice(0, MAX_LLMS_PROMPTS).map((prompt) => {
+    const summary = prompt.summary ? `: ${oneLine(prompt.summary)}` : ''
+    return `- [${linkText(prompt.title)}](${SITE_URL}${promptPath(prompt)})${summary}`
+  })
+
+  return [
+    '# The Prompt Galaxy',
+    '',
+    `> A library of tested AI image prompts: ${plural(data.prompts.length, 'published prompt')} across ${plural(data.tools.length, 'tool')} and ${plural(data.subjects.length, 'category', 'categories')}.`,
+    '',
+    ...section('Categories', taxonomy(data.subjects, '/')),
+    ...section('Tools', taxonomy(data.tools, '/tool/')),
+    ...section('Art styles', taxonomy(data.styles, '/style/')),
+    ...section('Prompts', prompts),
+    `Full list of pages: ${SITE_URL}/sitemap.xml`,
+    '',
+  ].join('\n')
+}

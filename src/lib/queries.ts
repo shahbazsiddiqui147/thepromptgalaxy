@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { getPayloadClient } from './payload-client'
+import type { SiteIndexData } from './siteIndex'
 import type { Subject, ArtStyle, Tool, Prompt } from '@/payload-types'
 
 export const MIN_PROMPTS_FOR_COMBO_PAGE = 3
@@ -290,3 +291,40 @@ export async function getPublishedPrompts(limit = 500): Promise<Prompt[]> {
   })
   return result.docs
 }
+
+// Everything /sitemap.xml and /llms.txt list. Prompts are filtered to published ones.
+export const getSiteIndexData = cache(async (): Promise<SiteIndexData> => {
+  const payload = await getPayloadClient()
+  const [subjects, tools, styles, prompts] = await Promise.all([
+    payload.find({ collection: 'subjects', sort: 'sortOrder', depth: 0, pagination: false }),
+    payload.find({ collection: 'tools', where: { active: { equals: true } }, sort: 'sortOrder', depth: 0, pagination: false }),
+    payload.find({ collection: 'art-styles', sort: 'sortOrder', depth: 0, pagination: false }),
+    payload.find({ collection: 'prompts', where: PUBLISHED, sort: '-createdAt', depth: 1, pagination: false }),
+  ])
+
+  const taxonomy = (docs: { name: string; slug?: string | null; description?: string | null; updatedAt: string }[]) =>
+    docs.flatMap((doc) =>
+      doc.slug ? [{ name: doc.name, slug: doc.slug, description: doc.description, updatedAt: doc.updatedAt }] : [],
+    )
+
+  return {
+    subjects: taxonomy(subjects.docs),
+    tools: taxonomy(tools.docs),
+    styles: taxonomy(styles.docs),
+    prompts: prompts.docs.flatMap((prompt) => {
+      const subject = typeof prompt.subject === 'object' ? prompt.subject : null
+      const style = typeof prompt.artStyle === 'object' ? prompt.artStyle : null
+      if (!prompt.slug || !subject?.slug || !style?.slug) return []
+      return [
+        {
+          title: prompt.title,
+          slug: prompt.slug,
+          summary: prompt.quickAnswer || prompt.blurb || '',
+          subjectSlug: subject.slug,
+          styleSlug: style.slug,
+          updatedAt: prompt.updatedAt,
+        },
+      ]
+    }),
+  }
+})
