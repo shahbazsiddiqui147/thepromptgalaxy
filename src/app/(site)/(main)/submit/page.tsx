@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://thepromptgalaxy.com/submit/' },
 }
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 export default async function SubmitPage() {
   const [subjects, tools, styles] = await Promise.all([getSubjects(), getTools(), getArtStyles()])

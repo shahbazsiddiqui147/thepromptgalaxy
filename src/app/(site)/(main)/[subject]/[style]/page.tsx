@@ -8,8 +8,7 @@ import {
 } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
 
-export const revalidate = 3600
-export const dynamicParams = true
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,

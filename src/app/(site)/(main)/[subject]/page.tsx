@@ -2,16 +2,11 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
 import { catalogHref } from '@/lib/catalog'
-import { getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getSubjects, getTools } from '@/lib/queries'
+import { getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getTools } from '@/lib/queries'
 import { sortPromptCards, toPromptCard, type PromptCardData } from '@/lib/promptView'
 import type { Tool } from '@/payload-types'
 
-export const revalidate = 3600
-
-export async function generateStaticParams() {
-  const subjects = await getSubjects()
-  return subjects.flatMap((subject) => (subject.slug ? [{ subject: subject.slug }] : []))
-}
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,

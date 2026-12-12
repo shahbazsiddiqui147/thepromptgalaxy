@@ -1,14 +1,9 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getArtStyles, getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
+import { getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
 
-export const revalidate = 3600
-
-export async function generateStaticParams() {
-  const styles = await getArtStyles()
-  return styles.map((s) => ({ style: s.slug }))
-}
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,

@@ -3,6 +3,9 @@ import { archivo } from '../(site)/fonts'
 import '../(site)/modernist.css'
 import './dashboard.css'
 
+// The studio signs people in against the database, so none of it can be prerendered at build time.
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: {
     default: 'Dashboard',

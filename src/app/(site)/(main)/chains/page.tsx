@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getChainPrompts } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Prompt Chains',

@@ -14,8 +14,7 @@ import { promptCopyText, toPromptCard } from '@/lib/promptView'
 import { getAdSettings, getPromptBySlug, getPromptsBySubject, getSavedCount } from '@/lib/queries'
 import type { ArtStyle, Media, Prompt, Subject, Tool } from '@/payload-types'
 
-export const revalidate = 3600
-export const dynamicParams = true
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,

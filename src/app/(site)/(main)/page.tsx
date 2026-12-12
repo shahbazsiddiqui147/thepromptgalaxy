@@ -12,7 +12,7 @@ import {
 } from '@/lib/queries'
 import { toPromptCard } from '@/lib/promptView'
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 const STEPS = [
   { n: '01', title: 'Pick a category or tool', body: 'Start from what you’re making, or the tool you already use.' },
