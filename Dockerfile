@@ -30,7 +30,7 @@ COPY . .
 # stage and are NOT copied to the runtime image. The build never connects to a
 # database: every page that reads data is rendered per request.
 ENV DATABASE_URI=postgresql://build:build@127.0.0.1:1/build \
-    [REDACTED]=build-time-placeholder-not-a-secret \
+    PAYLOAD_SECRET=build-time-placeholder-not-a-secret \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1 \
     NODE_OPTIONS="--no-deprecation --max-old-space-size=6144"
@@ -44,7 +44,7 @@ RUN mkdir -p public
 # ---- migrator (optional, one-off): runs Payload migrations against DATABASE_URI ----
 # The runner image has no Payload CLI, so migrations run from this stage instead:
 #   docker build --target migrator -t thepromptgalaxy-migrate .
-#   docker run --rm -e DATABASE_URI=... -e [REDACTED]=... thepromptgalaxy-migrate
+#   docker run --rm -e DATABASE_URI=... -e PAYLOAD_SECRET=... thepromptgalaxy-migrate
 # (the default build target is the last stage, `runner`, so this does not affect normal builds)
 FROM base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
