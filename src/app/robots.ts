@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       // Uploaded images are served from /api/media/file/, so that path stays crawlable.
       allow: ['/', '/api/media/file/'],
-      disallow: ['/admin/', '/dashboard/', '/api/', '/account/', '/login/', '/register/', '/signup/'],
+      disallow: ['/admin/', '/dashboard/', '/api/', '/p/', '/account/', '/login/', '/register/', '/signup/'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

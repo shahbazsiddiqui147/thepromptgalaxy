@@ -49,7 +49,9 @@ RUN mkdir -p public
 FROM base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NODE_OPTIONS="--no-deprecation"
+# NODE_ENV=production keeps Payload from pushing the schema on connect; the
+# migrator must only ever apply the files in src/migrations.
+ENV NODE_ENV=production NODE_OPTIONS="--no-deprecation"
 CMD ["pnpm", "payload", "migrate"]
 
 # ---- runner: only what `node server.js` needs ----

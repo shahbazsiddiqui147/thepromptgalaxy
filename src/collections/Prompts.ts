@@ -2,6 +2,11 @@ import type { CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
 import { autoSlugHook } from '@/lib/autoSlug'
 
+// A prompt's slug is part of its public URL. Once it has been published (or
+// has a publishedAt date) the slug is frozen, so renaming the title later
+// can never break a live link.
+const slugIsLocked = (doc: Record<string, unknown>) => Boolean(doc.publishedAt) || doc._status === 'published'
+
 export const Prompts: CollectionConfig = {
   slug: 'prompts',
   admin: {
@@ -43,7 +48,10 @@ export const Prompts: CollectionConfig = {
                   name: 'slug',
                   type: 'text',
                   unique: true,
-                  admin: { readOnly: true, description: 'Auto-generated from Title.' },
+                  admin: {
+                    readOnly: true,
+                    description: 'Auto-generated from Title. Locked after the first publish, so renaming never changes the URL.',
+                  },
                 },
                 { name: 'blurb', type: 'textarea', required: true },
               ],
@@ -359,6 +367,31 @@ export const Prompts: CollectionConfig = {
       },
     },
     {
+      name: 'contentRating',
+      type: 'select',
+      required: true,
+      defaultValue: 'general',
+      options: [
+        { label: 'General', value: 'general' },
+        { label: 'Teen', value: 'teen' },
+        { label: 'Mature', value: 'mature' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Audience rating. The public API and the mobile app return only "general" unless a client asks for more.',
+      },
+    },
+    {
+      name: 'publishedAt',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Set automatically the first time this prompt is published. Used for "newest" ordering.',
+        date: { displayFormat: 'MMM d, yyyy' },
+      },
+    },
+    {
       name: 'seo',
       type: 'group',
       admin: {
@@ -408,8 +441,15 @@ export const Prompts: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeValidate: [autoSlugHook('title')],
+    beforeValidate: [autoSlugHook('title', { isLocked: slugIsLocked })],
     beforeChange: [
+      // Stamp the first publish. Never overwritten afterwards.
+      ({ data, originalDoc }) => {
+        if (data._status === 'published' && !data.publishedAt && !originalDoc?.publishedAt) {
+          data.publishedAt = new Date().toISOString()
+        }
+        return data
+      },
       async ({ data, req, originalDoc }) => {
         const contentTypeRef = data.contentType ?? originalDoc?.contentType
         if (contentTypeRef) {

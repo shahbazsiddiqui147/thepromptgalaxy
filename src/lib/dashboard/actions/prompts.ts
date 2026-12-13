@@ -161,7 +161,8 @@ export async function savePrompt(_prev: SavePromptState, formData: FormData): Pr
         })
       : await payload.create({
           collection: 'prompts',
-          data,
+          // New prompts start as "general"; updates never touch the rating, so one set in /admin survives a studio save.
+          data: { ...data, contentRating: 'general' as const },
           draft,
           depth: 0,
           user,

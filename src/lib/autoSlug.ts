@@ -12,8 +12,20 @@ export function slugify(value: string): string {
     .replace(/-+$/, '')
 }
 
-export function autoSlugHook(sourceField: string): CollectionBeforeValidateHook {
+export type AutoSlugOptions = {
+  /**
+   * Return true to freeze the slug of an existing doc. Used for prompts so a
+   * rename after the first publish never changes a live URL.
+   */
+  isLocked?: (originalDoc: Record<string, unknown>) => boolean
+}
+
+export function autoSlugHook(sourceField: string, options: AutoSlugOptions = {}): CollectionBeforeValidateHook {
   return async ({ data, originalDoc, req, collection }) => {
+    if (originalDoc?.slug && options.isLocked?.(originalDoc)) {
+      return { ...data, slug: originalDoc.slug }
+    }
+
     // Always derive the slug from the source field on every save -- the
     // Slug field is admin.readOnly (display-only) precisely because this
     // hook owns it unconditionally now, not just as a fallback for when it

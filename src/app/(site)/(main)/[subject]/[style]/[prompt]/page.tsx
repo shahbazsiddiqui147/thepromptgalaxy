@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -54,7 +54,13 @@ export default async function PromptPage({
 
   const subject = prompt.subject as Subject
   const artStyle = prompt.artStyle as ArtStyle
-  if (!subject?.slug || !artStyle?.slug || subject.slug !== subjectSlug || artStyle.slug !== styleSlug) notFound()
+  if (!subject?.slug || !artStyle?.slug) notFound()
+  // The slug is unique and permanent, so a request with the wrong category or
+  // style segments means the prompt was moved: send it to its current URL
+  // instead of a 404 (keeps old links and search results working).
+  if (subject.slug !== subjectSlug || artStyle.slug !== styleSlug) {
+    permanentRedirect(`/${subject.slug}/${artStyle.slug}/${prompt.slug}/`)
+  }
 
   const [adSettings, savedCount, siblings] = await Promise.all([
     getAdSettings(),
