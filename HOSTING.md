@@ -41,14 +41,25 @@ thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify
 | `PAYLOAD_SECRET` | Signs Payload and customer login tokens. **Regenerated on Dec 13, 2026**, because the stored Vercel value wasn't available. Anyone signed in before then had to sign in again; passwords are unaffected. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store that holds media. Keep the store until media is moved. |
 | `NEXT_OUTPUT` | `standalone` |
+| `MEDIA_BASE_URL` | Optional. Base URL for images returned by the API, for example `https://media.thepromptgalaxy.com`. Unset: the site's own `/api/media/file/`. Set it only once that domain serves the files. |
+| `MIN_APP_VERSION` | Optional. Oldest mobile app version the API reports as supported. |
+| `API_MAINTENANCE` | Optional. `true` makes `/api/v1/meta/` report maintenance. |
+| `API_RATE_LIMIT_PER_MINUTE` | Optional. Per-IP limit on `/api/v1`, default 300. |
+| `TRUST_CF_CONNECTING_IP` | Optional. Set `true` only once Cloudflare proxies the site, so the rate limit sees real client addresses. |
 
 `SITE_URL` is hard-coded to `https://thepromptgalaxy.com` in `src/lib/siteIndex.ts`.
 
 The build needs no secrets. The Dockerfile sets placeholders for the build stage only.
 
+## Public API (v1)
+
+Read-only, under `/api/v1/`: `meta`, `tools`, `styles`, `categories`, `prompts`, `prompts/{id}`, plus `openapi.json`. Paths end in a slash (the site uses trailing slashes), except `openapi.json`.
+
+**Never break v1.** Only add fields. `pnpm test:api` (run by the Docker build) fails on any removal or retype; after an additive change run `pnpm api:snapshot` and commit the snapshot.
+
 ## Schema
 
-The repo has no migration files. The schema came across with the database copy. Before the first schema change, generate a baseline migration and apply it with the `migrator` target (`docker build --target migrator`). See `docs/coolify-deploy.md`.
+Migrations are in `src/migrations/`. Production has not been migrated yet. See `docs/migration-test-runbook.md` before any schema change.
 
 ## Database
 

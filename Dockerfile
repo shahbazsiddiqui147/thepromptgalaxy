@@ -37,7 +37,7 @@ ENV DATABASE_URI=postgresql://build:build@127.0.0.1:1/build \
 
 # `pnpm build` is not used because its script hard-codes an 8 GB heap, and the
 # Vercel-oriented build runs the same two steps anyway.
-RUN pnpm generate:types && pnpm exec next build --webpack
+RUN pnpm generate:types && pnpm test:api && pnpm exec next build --webpack
 # The repo has no public/ folder; make sure the copy in the runner stage has a source.
 RUN mkdir -p public
 
