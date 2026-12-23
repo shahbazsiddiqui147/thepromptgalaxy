@@ -35,4 +35,3 @@ docs/session-secrets.local.md
 *.tsbuildinfo
 
 /media
-payload-types.ts

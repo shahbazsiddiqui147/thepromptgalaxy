@@ -1,10 +1,11 @@
 // Preloaded into every Payload CLI command (see package.json).
 //
-// The CLI loads the TypeScript config through tsx's loader thread. While that import is pending,
-// nothing else may be holding the event loop open, and Node then exits with code 0 having done
-// nothing: no types generated, or no migration run, and no error.
+// The CLI loads the TypeScript config through tsx's loader thread, and on the server that load
+// sometimes never finishes. Without this timer Node then exits with code 0 having done nothing: no
+// migration run, and no error. With it, the command waits and then fails loudly.
 //
-// This timer holds the loop open. The CLI calls process.exit() itself when it finishes.
+// This does not stop the load from hanging; it only makes a hang visible. The CLI calls
+// process.exit() itself when it finishes.
 import { isMainThread } from 'node:worker_threads'
 
 const minutes = 10
