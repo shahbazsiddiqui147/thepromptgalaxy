@@ -81,12 +81,34 @@ diff /root/backups/catalog-tpg_fresh.txt /root/backups/catalog-tpg_migtest.txt &
 
 ## Production (only with the owner's explicit OK)
 
-Order matters: the current code ignores the new columns, the new code fails without them, and a push to
+Order matters: the old code ignores the new columns, the new code fails without them, and a push to
 `coolify` deploys immediately. So migrate first, then merge.
 
-1. Fresh backup (step 1 above) and copy it off the server.
-2. Build the migrator from the branch that will be merged (step 3 above).
-3. Migrate production:
+**Before the day** (nothing here touches production data):
+
+1. In Cloudflare: create the `tpg-media` bucket, add the custom domain `media.thepromptgalaxy.com`
+   (leave `r2.dev` disabled) and create an Object Read & Write token limited to that bucket. Upload a
+   test image in the R2 dashboard and check it opens at `https://media.thepromptgalaxy.com/<name>`.
+
+**Rollout:**
+
+2. Fresh backup (step 1 of the test run above) and copy it off the server.
+3. Build the branch on the server. The full build runs both test suites, so a failure shows up before
+   the database changes:
+
+```bash
+cd /root && rm -rf tpg-release \
+  && git clone --branch feature/api-v1 --depth 1 https://github.com/shahbazsiddiqui147/thepromptgalaxy.git tpg-release \
+  && cd tpg-release && git log -1 --format='commit=%h %s' \
+  && docker build -t tpg-trial . \
+  && docker build --target migrator -t tpg-migrator:test . \
+  && echo BUILD_OK
+```
+
+4. In Coolify, add `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+   `MEDIA_BASE_URL=https://media.thepromptgalaxy.com` as runtime variables (not build variables). All
+   five or none, or the app will not start. Keep `BLOB_READ_WRITE_TOKEN` for now. Do not redeploy yet.
+5. Migrate production:
 
 ```bash
 DB=6vfbj6mvs9r8lcetozucbvv5
@@ -105,11 +127,18 @@ esac
 unset DATABASE_URI
 ```
 
-4. In Coolify, add `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
-   `MEDIA_BASE_URL=https://media.thepromptgalaxy.com` (all five or none, or the app will not start), and
-   remove `BLOB_READ_WRITE_TOKEN`. The bucket and its custom domain must already exist.
-5. Check that `payload_migrations` lists both migrations, then merge to `coolify` and watch the deploy.
-6. Upload one image in the admin, check its URL starts with `https://media.thepromptgalaxy.com/` and
-   opens, then delete it.
-7. Roll back if needed: `pg_restore --clean --if-exists` from the backup of step 1, and redeploy the
-   previous commit, restoring `BLOB_READ_WRITE_TOKEN`.
+6. Check that `payload_migrations` lists both migrations and no `dev` row:
+
+```bash
+docker exec 6vfbj6mvs9r8lcetozucbvv5 psql -U tpg -d tpg -c "select name, batch from payload_migrations order by id"
+```
+
+7. Push `feature/api-v1` to `coolify` and watch the deploy.
+8. Check `/api/v1/meta/`, the home page and admin login. Upload one image in the admin, check its URL
+   starts with `https://media.thepromptgalaxy.com/` and opens, then delete it.
+9. Once that works, remove `BLOB_READ_WRITE_TOKEN` from Coolify and clean up:
+   `docker image rm tpg-trial tpg-migrator:test; rm -rf /root/tpg-release`.
+
+**Rollback:** redeploy the previous commit. The migration only adds columns, which the old code ignores,
+so leave the database as it is. Restore the backup only if data itself is damaged, because restoring
+discards everything written since.
