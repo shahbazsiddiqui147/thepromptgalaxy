@@ -11,9 +11,9 @@
     "build": "pnpm generate:types && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
-    "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
-    "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
+    "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation node --import ./scripts/keep-alive.mjs node_modules/payload/bin.js generate:importmap",
+    "generate:types": "cross-env NODE_OPTIONS=--no-deprecation node --import ./scripts/keep-alive.mjs node_modules/payload/bin.js generate:types",
+    "payload": "cross-env NODE_OPTIONS=--no-deprecation node --import ./scripts/keep-alive.mjs node_modules/payload/bin.js",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env --import tsx scripts/seed.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start"
   },
