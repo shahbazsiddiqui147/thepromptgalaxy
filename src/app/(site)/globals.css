@@ -374,6 +374,9 @@ select {
 .example-panel {
   align-self: start;
   aspect-ratio: 4 / 5;
+  /* A tall image would push past the screen: the panel stops at 75vh and the image centres inside it. */
+  width: 100%;
+  max-height: 75vh;
   background: var(--color-neutral-700);
   display: flex;
   align-items: flex-end;
