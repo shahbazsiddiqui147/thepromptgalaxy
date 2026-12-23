@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { deleteTaxonomy, saveTaxonomy, type TaxonomyKind } from '@/lib/dashboard/actions/records'
-import { clientUploadsEnabled, dashboardContext, findOrNotFound, formatWhen, one, readPage } from '@/lib/dashboard/http'
+import { dashboardContext, findOrNotFound, formatWhen, one, readPage } from '@/lib/dashboard/http'
 import { ImagePicker } from '@/components/dashboard/ImagePicker'
 import { Pager } from '@/components/dashboard/Pager'
 import { StringList } from '@/components/dashboard/fields'
@@ -187,7 +187,7 @@ function SubjectFields({ doc }: { doc: Subject | null }) {
           <input id="tax-order" className="input" name="sortOrder" type="number" defaultValue={doc?.sortOrder ?? 0} />
         </div>
       </div>
-      <ImagePicker label="Icon" hint="Optional. Shown with the subject." name="icon" initial={iconOf(doc?.icon)} clientUploads={clientUploadsEnabled()} />
+      <ImagePicker label="Icon" hint="Optional. Shown with the subject." name="icon" initial={iconOf(doc?.icon)} />
     </>
   )
 }

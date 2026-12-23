@@ -1,6 +1,7 @@
 // Payload documents -> v1 response shapes. Pure functions, no database access.
 // Only fields listed here ever leave the server.
 import { SITE_URL } from '@/lib/siteIndex'
+import { mediaUrl } from '@/lib/storage'
 import type { ArtStyle, ContentType, Media, Prompt, Subject, Tool } from '@/payload-types'
 import type { Image, PromptDetail, PromptSummary, Ref } from './schemas'
 
@@ -8,18 +9,6 @@ type Rel<T> = number | T | null | undefined
 
 function populated<T extends object>(value: Rel<T>): T | null {
   return value && typeof value === 'object' ? value : null
-}
-
-/**
- * Image URLs are always on our own domain, never the storage provider's, so
- * installed apps keep working when storage moves. With MEDIA_BASE_URL set
- * (media.thepromptgalaxy.com) the object name is appended to it; without it the
- * site's own /api/media/file/ route is used.
- */
-export function mediaUrl(filename: string): string {
-  const base = process.env.MEDIA_BASE_URL?.trim().replace(/\/+$/, '')
-  const name = encodeURIComponent(filename)
-  return base ? `${base}/${name}` : `${SITE_URL}/api/media/file/${name}`
 }
 
 export function toImage(value: Rel<Media>, fallbackAlt: string): Image | null {

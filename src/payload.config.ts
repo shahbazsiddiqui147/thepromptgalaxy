@@ -1,6 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -16,6 +16,7 @@ import { Prompts } from './collections/Prompts'
 import { Customers } from './collections/Customers'
 import { AdSettings } from './globals/AdSettings'
 import { SiteSettings } from './globals/SiteSettings'
+import { mediaUrl, r2Config } from './lib/storage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -29,6 +30,8 @@ const databaseURI = process.env.DATABASE_URI
 if (!databaseURI) {
   throw new Error('DATABASE_URI environment variable is required')
 }
+
+const r2 = r2Config()
 
 export default buildConfig({
   admin: {
@@ -68,15 +71,24 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    // No token (local dev): the plugin turns itself off and Media keeps
-    // writing to staticDir. Production/Preview set BLOB_READ_WRITE_TOKEN.
-    vercelBlobStorage({
-      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    // Cloudflare R2 (S3 API). Disabled without the R2_* variables, and Media then
+    // keeps writing to local disk. With them, files are served straight from the
+    // media domain: the URLs Payload returns never pass through this server.
+    s3Storage({
+      enabled: Boolean(r2),
       collections: {
-        media: true,
+        media: r2 ? { disablePayloadAccessControl: true, generateFileURL: ({ filename }) => mediaUrl(filename) } : true,
       },
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-      clientUploads: true,
+      bucket: r2?.bucket ?? '',
+      config: {
+        endpoint: r2?.endpoint,
+        region: 'auto',
+        forcePathStyle: true,
+        credentials: r2 ? { accessKeyId: r2.accessKeyId, secretAccessKey: r2.secretAccessKey } : undefined,
+        // R2 does not implement the newer default checksums of the AWS SDK.
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
+      },
     }),
   ],
 })

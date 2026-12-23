@@ -39,9 +39,12 @@ thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify
 | --- | --- |
 | `DATABASE_URI` | Internal URL of thepromptgalaxy-db |
 | `PAYLOAD_SECRET` | Signs Payload and customer login tokens. **Regenerated on Dec 13, 2026**, because the stored Vercel value wasn't available. Anyone signed in before then had to sign in again; passwords are unaffected. |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store that holds media. Keep the store until media is moved. |
+| `R2_ENDPOINT` | S3 API endpoint of the R2 account, `https://<account-id>.r2.cloudflarestorage.com` (no bucket name at the end). |
+| `R2_BUCKET` | `tpg-media` |
+| `R2_ACCESS_KEY_ID` | R2 API token, Object Read & Write, limited to that bucket. |
+| `R2_SECRET_ACCESS_KEY` | Secret of the same token. |
 | `NEXT_OUTPUT` | `standalone` |
-| `MEDIA_BASE_URL` | Optional. Base URL for images returned by the API, for example `https://media.thepromptgalaxy.com`. Unset: the site's own `/api/media/file/`. Set it only once that domain serves the files. |
+| `MEDIA_BASE_URL` | `https://media.thepromptgalaxy.com`, the custom domain of the R2 bucket. Required with the `R2_*` variables. |
 | `MIN_APP_VERSION` | Optional. Oldest mobile app version the API reports as supported. |
 | `API_MAINTENANCE` | Optional. `true` makes `/api/v1/meta/` report maintenance. |
 | `API_RATE_LIMIT_PER_MINUTE` | Optional. Per-IP limit on `/api/v1`, default 300. |
@@ -50,6 +53,10 @@ thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify
 `SITE_URL` is hard-coded to `https://thepromptgalaxy.com` in `src/lib/siteIndex.ts`.
 
 The build needs no secrets. The Dockerfile sets placeholders for the build stage only.
+
+## Media
+
+Images are stored in the Cloudflare R2 bucket `tpg-media` and served straight from `media.thepromptgalaxy.com`; they never pass through this server. The app refuses to start with only some of the variables set. Without any of them, uploads go to the container's disk and are lost on the next deploy. Leave the bucket's `r2.dev` address disabled.
 
 ## Public API (v1)
 
@@ -82,15 +89,17 @@ No scheduled backups are configured yet. Add one in Coolify under thepromptgalax
 
 - Payload admin: `https://thepromptgalaxy.com/admin/`. Studio dashboard: `/dashboard/login/`.
 
-## DNS (Network Solutions, ns11/ns12.worldnic.com)
+## DNS (Cloudflare, randy/ulla.ns.cloudflare.com)
 
 | Host | Type | Value |
 | --- | --- | --- |
 | `@` | A | 77.216.249.58 |
 | `www` | A | 77.216.249.58 |
 
+Both records are DNS only (grey cloud). Before turning on the proxy, set SSL/TLS to Full (strict). The domain is registered at Network Solutions.
+
 ## Rollback to Vercel
 
-1. At Network Solutions, set the `@` A record back to **216.198.79.1**.
+1. In Cloudflare DNS, set the `@` A record back to **216.198.79.1**.
 2. Delete the `www` A record and recreate `www` as a **CNAME** to `3c3327676dc5e891.vercel-dns-017.com`.
-3. Content changed on the VPS after the switch won't be in the old Neon database.
+3. Content changed on the VPS after the switch won't be in the old Neon database, and images uploaded to R2 won't be on the old site.

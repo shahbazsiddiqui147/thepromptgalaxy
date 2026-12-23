@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { dashboardContext, clientUploadsEnabled, findOrNotFound, one, readId } from '@/lib/dashboard/http'
+import { dashboardContext, findOrNotFound, one, readId } from '@/lib/dashboard/http'
 import { articleToHtml } from '@/lib/dashboard/lexicalHtml'
 import { PromptEditor, type PromptEditorInitial } from '@/components/dashboard/PromptEditor'
 import type { UploadedMedia } from '@/components/dashboard/uploadMedia'
@@ -110,7 +110,6 @@ export default async function EditPromptPage({
       <PromptEditor
         initial={initial}
         saved={one(query.saved) === '1'}
-        clientUploads={clientUploadsEnabled()}
         subjects={subjects.docs.map((item) => ({ id: item.id, label: (item as Subject).name, slug: (item as Subject).slug, color: (item as Subject).colorHex }))}
         artStyles={artStyles.docs.map((item) => ({ id: item.id, label: (item as ArtStyle).name, slug: (item as ArtStyle).slug, color: (item as ArtStyle).colorHex }))}
         tools={tools.docs.map((item) => ({ id: item.id, label: (item as Tool).vendor ? `${(item as Tool).name} · ${(item as Tool).vendor}` : (item as Tool).name }))}

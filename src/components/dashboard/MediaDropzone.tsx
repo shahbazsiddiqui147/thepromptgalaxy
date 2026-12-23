@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { uploadMediaFile } from '@/components/dashboard/uploadMedia'
 
-export function MediaDropzone({ clientUploads }: { clientUploads: boolean }) {
+export function MediaDropzone() {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -26,7 +26,7 @@ export function MediaDropzone({ clientUploads }: { clientUploads: boolean }) {
       setStatus(`Uploading ${index + 1} of ${images.length}: ${file.name}`)
       try {
         const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Upload'
-        await uploadMediaFile(file, alt, clientUploads)
+        await uploadMediaFile(file, alt)
       } catch (err) {
         failures.push(`${file.name}: ${err instanceof Error ? err.message : 'failed'}`)
       }
@@ -54,7 +54,6 @@ export function MediaDropzone({ clientUploads }: { clientUploads: boolean }) {
       <p>{busy ? status : 'Drop images here, or choose files'}</p>
       <p className="dash-hint">
         Uploads go through Payload, so images are resized to WebP.
-        {clientUploads ? ' Files over 4.5MB upload directly to Blob first.' : ' Blob client uploads are off in this environment.'}
       </p>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => inputRef.current?.click()}>
         Choose images

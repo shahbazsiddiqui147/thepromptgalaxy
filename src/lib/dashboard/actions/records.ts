@@ -6,7 +6,6 @@ import type { Where } from 'payload'
 import {
   andWhere,
   checked,
-  clientUploadsEnabled,
   dashboardContext,
   formatPayloadError,
   isNextRedirect,
@@ -30,7 +29,7 @@ const mediaSelect = {
   createdAt: true,
 } as const
 
-export async function browseMedia(query: string, page = 1): Promise<{ docs: MediaCard[]; totalDocs: number; totalPages: number; page: number; clientUploads: boolean }> {
+export async function browseMedia(query: string, page = 1): Promise<{ docs: MediaCard[]; totalDocs: number; totalPages: number; page: number }> {
   const { payload, user } = await dashboardContext()
   const q = query.trim()
   const where: Where | undefined = q
@@ -52,7 +51,6 @@ export async function browseMedia(query: string, page = 1): Promise<{ docs: Medi
     totalDocs: result.totalDocs,
     totalPages: result.totalPages,
     page: result.page ?? 1,
-    clientUploads: clientUploadsEnabled(),
   }
 }
 

@@ -70,7 +70,6 @@ export function PromptEditor({
   tools,
   contentTypes,
   verifiers,
-  clientUploads,
   saved,
 }: {
   initial: PromptEditorInitial
@@ -79,7 +78,6 @@ export function PromptEditor({
   tools: Choice[]
   contentTypes: Choice[]
   verifiers: Choice[]
-  clientUploads: boolean
   saved?: boolean
 }) {
   const formRef = useRef<HTMLFormElement>(null)
@@ -339,7 +337,6 @@ export function PromptEditor({
               label="Cover image"
               hint="Shown on cards and archives. Leave empty to use the color fallback."
               initial={cover}
-              clientUploads={clientUploads}
               onChange={(value) => setCover(value.preview)}
             />
           </div>
@@ -428,7 +425,6 @@ export function PromptEditor({
                     <ImagePicker
                       label="Example result"
                       initial={step.example}
-                      clientUploads={clientUploads}
                       onChange={(value) => updateStep(step.key, { example: value.preview })}
                     />
                     <button type="button" className="btn btn-secondary" onClick={() => setSteps(steps.filter((item) => item.key !== step.key))}>
@@ -458,7 +454,6 @@ export function PromptEditor({
                     <ImagePicker
                       label={`Image ${index + 1}`}
                       initial={row.image}
-                      clientUploads={clientUploads}
                       onChange={(value) => setExamples(examples.map((item) => (item.key === row.key ? { ...item, image: value.preview } : item)))}
                     />
                     <div className="dash-stack">

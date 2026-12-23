@@ -117,10 +117,6 @@ export async function findOrNotFound<T>(load: () => Promise<T>): Promise<T> {
   }
 }
 
-export function clientUploadsEnabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN)
-}
-
 export function formatBytes(bytes: number | null | undefined): string {
   if (!bytes) return '—'
   if (bytes < 1024) return `${bytes} B`

@@ -16,7 +16,7 @@ import { LOCAL_ADMIN } from './admin'
 
 const target = new URL(process.env.DATABASE_URI ?? 'postgres://missing')
 if (!['127.0.0.1', 'localhost'].includes(target.hostname)) throw new Error(`Refusing to seed ${target.hostname}`)
-if (process.env.BLOB_READ_WRITE_TOKEN) throw new Error('Refusing to seed with a Blob token set')
+if (process.env.R2_ENDPOINT) throw new Error('Refusing to seed with R2 storage configured')
 
 const payload = await getPayload({ config })
 if ((await payload.count({ collection: 'users' })).totalDocs > 0) {

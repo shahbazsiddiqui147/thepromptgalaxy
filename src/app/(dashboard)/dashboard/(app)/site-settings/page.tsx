@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { saveSiteSettings } from '@/lib/dashboard/actions/records'
-import { clientUploadsEnabled, dashboardContext, one } from '@/lib/dashboard/http'
+import { dashboardContext, one } from '@/lib/dashboard/http'
 import { ImagePicker } from '@/components/dashboard/ImagePicker'
 import { ActionForm, SavedNote, SubmitButton } from '@/components/dashboard/ui'
 import type { UploadedMedia } from '@/components/dashboard/uploadMedia'
@@ -49,14 +49,12 @@ export default async function SiteSettingsPage({
           label="Logo"
           hint="Shown in the site header in place of the text wordmark."
           initial={mediaOf(settings.logo)}
-          clientUploads={clientUploadsEnabled()}
         />
         <ImagePicker
           name="favicon"
           label="Favicon"
           hint="Browser tab icon. PNG or SVG, square aspect ratio recommended."
           initial={mediaOf(settings.favicon)}
-          clientUploads={clientUploadsEnabled()}
         />
         <SubmitButton>Save settings</SubmitButton>
       </ActionForm>

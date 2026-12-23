@@ -105,6 +105,11 @@ esac
 unset DATABASE_URI
 ```
 
-4. Check that `payload_migrations` lists both migrations, then merge to `coolify` and watch the deploy.
-5. Roll back if needed: `pg_restore --clean --if-exists` from the backup of step 1, and redeploy the
-   previous commit.
+4. In Coolify, add `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+   `MEDIA_BASE_URL=https://media.thepromptgalaxy.com` (all five or none, or the app will not start), and
+   remove `BLOB_READ_WRITE_TOKEN`. The bucket and its custom domain must already exist.
+5. Check that `payload_migrations` lists both migrations, then merge to `coolify` and watch the deploy.
+6. Upload one image in the admin, check its URL starts with `https://media.thepromptgalaxy.com/` and
+   opens, then delete it.
+7. Roll back if needed: `pg_restore --clean --if-exists` from the backup of step 1, and redeploy the
+   previous commit, restoring `BLOB_READ_WRITE_TOKEN`.

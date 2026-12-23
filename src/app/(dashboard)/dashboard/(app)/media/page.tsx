@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { deleteMedia, updateMediaAlt } from '@/lib/dashboard/actions/records'
 import { toMediaCard } from '@/lib/dashboard/media'
-import { clientUploadsEnabled, dashboardContext, formatBytes, formatWhen, one, readPage } from '@/lib/dashboard/http'
+import { dashboardContext, formatBytes, formatWhen, one, readPage } from '@/lib/dashboard/http'
 import { MediaDropzone } from '@/components/dashboard/MediaDropzone'
 import { Pager } from '@/components/dashboard/Pager'
 import { ActionForm, ConfirmForm, SavedNote, SubmitButton } from '@/components/dashboard/ui'
@@ -40,7 +40,7 @@ export default async function MediaPage({
         </div>
       </header>
       <SavedNote deleted={one(params.deleted)} error={one(params.error)} />
-      <MediaDropzone clientUploads={clientUploadsEnabled()} />
+      <MediaDropzone />
       <form className="dash-filters" method="get" action="/dashboard/media/">
         <input id="dash-search" className="input" name="q" defaultValue={q} placeholder="Search alt text or filename" aria-label="Search media" />
         <button className="btn btn-secondary" type="submit">

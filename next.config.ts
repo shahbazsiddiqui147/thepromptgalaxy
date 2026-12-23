@@ -20,18 +20,10 @@ const nextConfig: NextConfig = {
   // sharp's libvips binary must be loaded from node_modules, not bundled.
   serverExternalPackages: ['sharp'],
   images: {
-    localPatterns: [
-      {
-        pathname: '/api/media/file/**',
-      },
-    ],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.public.blob.vercel-storage.com',
-        pathname: '/**',
-      },
-    ],
+    // Browsers load images straight from the media domain (R2). Next's optimizer
+    // would fetch and re-serve every one through this server, and Payload
+    // already makes 400px and 800px WebP copies.
+    unoptimized: true,
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

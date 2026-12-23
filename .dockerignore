@@ -13,7 +13,7 @@ coverage
 .env.*
 !.env.example
 
-# Uploaded media is stored in Vercel Blob, never in the image.
+# Uploaded media is stored in Cloudflare R2, never in the image.
 media
 
 # Not needed to build or run the app.

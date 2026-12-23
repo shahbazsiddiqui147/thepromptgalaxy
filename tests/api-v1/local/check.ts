@@ -140,7 +140,7 @@ await check('detail: full single prompt, working image URLs, nothing private', a
   assert.equal(data.faqs.length, 1)
   assert.equal(data.examples.length, 1)
   assert.deepEqual(data.tools.map((t) => [t.name, t.fit]), [['ChatGPT', 'great'], ['Gemini', 'good']])
-  assert.doesNotMatch(JSON.stringify(data), /must not appear|local-admin|blob\.vercel/)
+  assert.doesNotMatch(JSON.stringify(data), /must not appear|local-admin|r2\.cloudflarestorage|blob\.vercel/)
   for (const url of [data.cover!.url, data.cover!.thumbnail!.url, data.cover!.card!.url, data.examples[0].image.url]) {
     assert.ok(url.startsWith('https://thepromptgalaxy.com/api/media/file/'), url)
     const file = await get(new URL(url).pathname)

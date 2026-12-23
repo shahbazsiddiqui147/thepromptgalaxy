@@ -12,14 +12,12 @@ export function ImagePicker({
   label,
   hint,
   initial,
-  clientUploads,
   onChange,
 }: {
   name?: string
   label: string
   hint?: string
   initial: UploadedMedia | null
-  clientUploads: boolean
   onChange?: (value: ImageValue) => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -68,7 +66,7 @@ export function ImagePicker({
     setUploading(true)
     try {
       const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Upload'
-      const uploaded = await uploadMediaFile(file, alt, clientUploads)
+      const uploaded = await uploadMediaFile(file, alt)
       choose(uploaded)
       setPage(1)
       setQuery('')

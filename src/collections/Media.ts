@@ -1,5 +1,4 @@
 import type { CollectionConfig, ImageUploadFormatOptions } from 'payload'
-import { promoteProcessedClientUpload } from '@/lib/promoteProcessedClientUpload'
 
 // Visually lossless WebP. Collection-level formatOptions apply only to the
 // original; each image size has to set formatOptions itself.
@@ -41,9 +40,6 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
-  },
-  hooks: {
-    afterChange: [promoteProcessedClientUpload],
   },
   fields: [
     {

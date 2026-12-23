@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { ApiError, clientKey, rateLimit, respond } from '@/lib/api/v1/http'
 import { toDetail, toSummary } from '@/lib/api/v1/mappers'
+import { r2Config } from '@/lib/storage'
 import { decodeCursor, encodeCursor, parseQuery, promptsQuery } from '@/lib/api/v1/query'
 import { promptDetail } from '@/lib/api/v1/schemas'
 import type { Prompt } from '@/payload-types'
@@ -12,10 +13,10 @@ afterEach(() => {
   delete process.env.TRUST_CF_CONNECTING_IP
 })
 
-const blobUrl = 'https://abc.public.blob.vercel-storage.com/shot.webp'
+const storedUrl = 'https://stored.invalid/shot.webp'
 const media = {
-  id: 9, alt: '', filename: 'my shot.webp', url: blobUrl, width: 2000, height: 1500,
-  sizes: { card: { filename: 'my shot-800.webp', url: blobUrl, width: 800, height: 600 }, thumbnail: { filename: null } },
+  id: 9, alt: '', filename: 'my shot.webp', url: storedUrl, width: 2000, height: 1500,
+  sizes: { card: { filename: 'my shot-800.webp', url: storedUrl, width: 800, height: 600 }, thumbnail: { filename: null } },
 }
 const prompt = {
   id: 7, title: 'Golden Hour', slug: 'golden-hour', blurb: 'b', contentRating: 'general',
@@ -32,7 +33,7 @@ const prompt = {
 test('detail matches the schema exactly and leaks nothing else', () => {
   const detail = toDetail(prompt)!
   assert.deepEqual(promptDetail.strict().parse(detail), detail)
-  assert.doesNotMatch(JSON.stringify(detail), /secret|example\.test|vercel-storage/)
+  assert.doesNotMatch(JSON.stringify(detail), /secret|example\.test|stored\.invalid/)
   assert.equal(detail.tools.length, 1)
   assert.equal(detail.examples.length, 1)
   assert.equal(detail.webUrl, 'https://thepromptgalaxy.com/portrait/realistic/golden-hour/')
@@ -107,4 +108,16 @@ test('a forged client address is ignored', () => {
   assert.equal(clientKey(headers), '2.2.2.2')
   process.env.TRUST_CF_CONNECTING_IP = 'true'
   assert.equal(clientKey(headers), '3.3.3.3')
+})
+
+test('R2 is all or nothing', () => {
+  const full = {
+    R2_ENDPOINT: 'https://acc.r2.cloudflarestorage.com', R2_BUCKET: 'tpg-media',
+    R2_ACCESS_KEY_ID: 'id', R2_SECRET_ACCESS_KEY: 'key', MEDIA_BASE_URL: 'https://media.thepromptgalaxy.com',
+  }
+  assert.equal(r2Config({}), null)
+  assert.equal(r2Config(full)?.bucket, 'tpg-media')
+  for (const name of Object.keys(full)) {
+    assert.throws(() => r2Config({ ...full, [name]: '' }), new RegExp(name), name)
+  }
 })
