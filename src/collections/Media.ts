@@ -1,4 +1,5 @@
 import type { CollectionConfig, ImageUploadFormatOptions } from 'payload'
+import { adminOnlyWrites } from '@/lib/access'
 import { promoteProcessedClientUpload } from '@/lib/promoteProcessedClientUpload'
 
 // Visually lossless WebP. Collection-level formatOptions apply only to the
@@ -41,6 +42,7 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
+    ...adminOnlyWrites,
   },
   hooks: {
     afterChange: [promoteProcessedClientUpload],

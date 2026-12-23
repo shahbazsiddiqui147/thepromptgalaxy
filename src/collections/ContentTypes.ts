@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnlyWrites } from '@/lib/access'
 import { autoSlugHook } from '@/lib/autoSlug'
 
 export const ContentTypes: CollectionConfig = {
@@ -10,6 +11,7 @@ export const ContentTypes: CollectionConfig = {
   },
   access: {
     read: () => true,
+    ...adminOnlyWrites,
   },
   hooks: {
     beforeValidate: [autoSlugHook('name')],

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnlyWrites, isAdmin } from '@/lib/access'
 import { revalidatePath } from 'next/cache'
 import { autoSlugHook } from '@/lib/autoSlug'
 
@@ -10,8 +11,11 @@ export const Prompts: CollectionConfig = {
     group: 'Content',
   },
   access: {
+    ...adminOnlyWrites,
+    // Drafts and version history are staff-only.
+    readVersions: isAdmin,
     read: ({ req }) => {
-      if (req.user) return true
+      if (isAdmin({ req })) return true
       return { _status: { equals: 'published' } }
     },
   },

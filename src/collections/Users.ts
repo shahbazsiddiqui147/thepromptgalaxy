@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnlyWrites, isAdmin } from '@/lib/access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -6,6 +7,11 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
   },
   auth: true,
+  access: {
+    ...adminOnlyWrites,
+    read: isAdmin,
+    unlock: isAdmin,
+  },
   fields: [
     {
       name: 'name',
