@@ -7,6 +7,7 @@
   "scripts": {
     "api:snapshot": "node --import tsx tests/api-v1/update-snapshot.ts",
     "test:api": "node --import tsx --test tests/api-v1/contract.test.ts tests/api-v1/logic.test.ts",
+    "test:access": "node --import tsx --test tests/access.test.ts",
     "build": "pnpm generate:types && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",

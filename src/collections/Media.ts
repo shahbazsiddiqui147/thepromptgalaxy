@@ -1,4 +1,5 @@
 import type { CollectionConfig, ImageUploadFormatOptions } from 'payload'
+import { adminOnlyWrites } from '@/lib/access'
 
 // Visually lossless WebP. Collection-level formatOptions apply only to the
 // original; each image size has to set formatOptions itself.
@@ -40,6 +41,7 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
+    ...adminOnlyWrites,
   },
   fields: [
     {

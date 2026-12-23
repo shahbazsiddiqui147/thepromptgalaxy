@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isAdmin } from '@/lib/access'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
@@ -10,6 +11,7 @@ export const Customers: CollectionConfig = {
       'Public-facing site accounts (signup/login on thepromptgalaxy.com) — separate from admin Users.',
   },
   access: {
+    unlock: isAdmin,
     // Public signup: anyone can create their own account via the REST/Local API.
     create: () => true,
     // A customer may read/update only their own record; admins (Users) can read/update all.

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnlyWrites } from '@/lib/access'
 import { autoSlugHook } from '@/lib/autoSlug'
 import { revalidateTool } from '@/lib/revalidateTaxonomy'
 
@@ -11,6 +12,7 @@ export const Tools: CollectionConfig = {
   },
   access: {
     read: () => true,
+    ...adminOnlyWrites,
   },
   hooks: {
     beforeValidate: [autoSlugHook('name')],
