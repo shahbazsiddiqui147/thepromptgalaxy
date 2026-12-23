@@ -36,14 +36,13 @@ export async function generateMetadata({
   }
 }
 
-function imageOf(value: unknown, title: string): { url: string; alt: string; ratio: string | undefined } | null {
+function imageOf(value: unknown, title: string): { url: string; alt: string; width: number; height: number } | null {
   const media = value && typeof value === 'object' ? (value as Media) : null
   const url = mediaSizeUrl(media, 'card')
   if (!url) return null
-  // The panel takes the image's own shape, so nothing is cropped off.
+  // The frame takes the image’s own shape, so nothing is cropped or letterboxed.
   const sized = media?.sizes?.card?.url ? media.sizes.card : media
-  const ratio = sized?.width && sized?.height ? `${sized.width} / ${sized.height}` : undefined
-  return { url, alt: media?.alt || title, ratio }
+  return { url, alt: media?.alt || title, width: sized?.width || 800, height: sized?.height || 1000 }
 }
 
 export default async function PromptPage({
@@ -115,13 +114,15 @@ export default async function PromptPage({
       </div>
 
       <div className="detail-split">
-        <div className="example-panel" style={example?.ratio ? { aspectRatio: example.ratio } : undefined}>
-          {example && (
-            <Image src={example.url} alt={example.alt} fill sizes="(max-width: 1100px) 100vw, 60vw" style={{ objectFit: 'contain' }} />
+        <div className="example-panel">
+          {example ? (
+            <figure>
+              <Image src={example.url} alt={example.alt} width={example.width} height={example.height} sizes="(max-width: 1100px) 100vw, 50vw" priority />
+              <figcaption>Example output</figcaption>
+            </figure>
+          ) : (
+            <div className="example-empty">No example image yet</div>
           )}
-          <span style={{ position: 'relative', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-neutral-200)' }}>
-            Example output
-          </span>
         </div>
 
         <div style={{ padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
