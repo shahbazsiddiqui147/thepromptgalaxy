@@ -36,11 +36,14 @@ export async function generateMetadata({
   }
 }
 
-function imageOf(value: unknown, title: string): { url: string; alt: string } | null {
+function imageOf(value: unknown, title: string): { url: string; alt: string; ratio: string | undefined } | null {
   const media = value && typeof value === 'object' ? (value as Media) : null
   const url = mediaSizeUrl(media, 'card')
   if (!url) return null
-  return { url, alt: media?.alt || title }
+  // The panel takes the image's own shape, so nothing is cropped off.
+  const sized = media?.sizes?.card?.url ? media.sizes.card : media
+  const ratio = sized?.width && sized?.height ? `${sized.width} / ${sized.height}` : undefined
+  return { url, alt: media?.alt || title, ratio }
 }
 
 export default async function PromptPage({
@@ -112,9 +115,9 @@ export default async function PromptPage({
       </div>
 
       <div className="detail-split">
-        <div className="example-panel">
+        <div className="example-panel" style={example?.ratio ? { aspectRatio: example.ratio } : undefined}>
           {example && (
-            <Image src={example.url} alt={example.alt} fill sizes="(max-width: 1100px) 100vw, 60vw" style={{ objectFit: 'cover' }} />
+            <Image src={example.url} alt={example.alt} fill sizes="(max-width: 1100px) 100vw, 60vw" style={{ objectFit: 'contain' }} />
           )}
           <span style={{ position: 'relative', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-neutral-200)' }}>
             Example output

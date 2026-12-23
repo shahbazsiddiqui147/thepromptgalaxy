@@ -372,7 +372,7 @@ select {
 }
 
 .example-panel {
-  border-right: 2px solid var(--color-text);
+  align-self: start;
   aspect-ratio: 4 / 5;
   background: var(--color-neutral-700);
   display: flex;
@@ -387,7 +387,12 @@ select {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+}
+
+/* The divider sits on the details column, which is always full height; the image panel is only as tall as its image. */
+.example-panel + div {
+  border-left: 2px solid var(--color-text);
 }
 
 .crumb-bar {
@@ -577,8 +582,11 @@ select {
   }
 
   .example-panel {
-    border-right: 0;
     border-bottom: 2px solid var(--color-text);
+  }
+
+  .example-panel + div {
+    border-left: 0;
   }
 
   .display-xl {
