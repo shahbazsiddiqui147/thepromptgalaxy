@@ -114,7 +114,7 @@ export default async function PromptPage({
       <div className="detail-split">
         <div className="example-panel">
           {example && (
-            <Image src={example.url} alt={example.alt} fill sizes="(max-width: 1100px) 100vw, 60vw" className="grayscale" style={{ objectFit: 'cover' }} />
+            <Image src={example.url} alt={example.alt} fill sizes="(max-width: 1100px) 100vw, 60vw" style={{ objectFit: 'cover' }} />
           )}
           <span style={{ position: 'relative', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-neutral-200)' }}>
             Example output

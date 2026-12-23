@@ -64,7 +64,6 @@ export function PromptCard({
               alt={model.imageAlt}
               fill
               sizes="(max-width: 800px) 100vw, 25vw"
-              className="grayscale"
               style={{ objectFit: 'cover' }}
             />
           )}
