@@ -53,6 +53,7 @@ export const promptSummary = z.object({
   contentRating,
   referenceRequired: z.boolean(),
   cover: image.nullable(),
+  referenceImage: image.nullable(),
   publishedAt: z.string(),
   webUrl: z.string(),
 })

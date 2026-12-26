@@ -376,6 +376,10 @@ export interface Prompt {
    */
   referenceNote?: string | null;
   /**
+   * Optional "before" photo used to make the example output. Shown on the prompt page and in the API. Upload each photo to Media once, then reuse it.
+   */
+  referenceImage?: (number | null) | Media;
+  /**
    * The full copyable prompt text.
    */
   promptText?: string | null;
@@ -786,6 +790,7 @@ export interface PromptsSelect<T extends boolean = true> {
   coverImage?: T;
   referenceRequired?: T;
   referenceNote?: T;
+  referenceImage?: T;
   promptText?: T;
   steps?:
     | T

@@ -9,6 +9,7 @@ import { PromptCard } from '@/components/PromptCard'
 import { QuickAnswer } from '@/components/QuickAnswer'
 import { SaveButton } from '@/components/SaveButton'
 import { CopyTextButton } from '@/components/site/CopyTextButton'
+import { ExampleWithReference, type PanelImage } from '@/components/site/ExampleWithReference'
 import { mediaSizeUrl } from '@/lib/mediaUrl'
 import { promptCopyText, toPromptCard } from '@/lib/promptView'
 import { getAdSettings, getPromptBySlug, getPromptsBySubject, getSavedCount } from '@/lib/queries'
@@ -36,13 +37,20 @@ export async function generateMetadata({
   }
 }
 
-function imageOf(value: unknown, title: string): { url: string; alt: string; width: number; height: number } | null {
+function imageOf(value: unknown, title: string): PanelImage | null {
   const media = value && typeof value === 'object' ? (value as Media) : null
   const url = mediaSizeUrl(media, 'card')
   if (!url) return null
   // The frame takes the image’s own shape, so nothing is cropped or letterboxed.
   const sized = media?.sizes?.card?.url ? media.sizes.card : media
-  return { url, alt: media?.alt || title, width: sized?.width || 800, height: sized?.height || 1000 }
+  return {
+    url,
+    alt: media?.alt || title,
+    width: sized?.width || 800,
+    height: sized?.height || 1000,
+    thumbUrl: mediaSizeUrl(media, 'thumbnail') || url,
+    fullUrl: media?.url || url,
+  }
 }
 
 export default async function PromptPage({
@@ -79,6 +87,7 @@ export default async function PromptPage({
   const example =
     (chain ? imageOf(steps[0]?.exampleResult, prompt.title) : imageOf(prompt.exampleResults?.[0]?.image, prompt.title)) ??
     imageOf(prompt.coverImage, prompt.title)
+  const reference = imageOf(prompt.referenceImage, `${prompt.title}: original reference photo`)
 
   const similar = (prompt.similarPrompts ?? []).filter(
     (item): item is Prompt => typeof item === 'object' && item !== null && item._status === 'published' && item.id !== prompt.id,
@@ -115,7 +124,9 @@ export default async function PromptPage({
 
       <div className="detail-split">
         <div className="example-panel">
-          {example ? (
+          {example && reference ? (
+            <ExampleWithReference example={example} reference={reference} />
+          ) : example ? (
             <figure>
               <Image src={example.url} alt={example.alt} width={example.width} height={example.height} sizes="(max-width: 1100px) 100vw, 50vw" priority />
               <figcaption>Example output</figcaption>

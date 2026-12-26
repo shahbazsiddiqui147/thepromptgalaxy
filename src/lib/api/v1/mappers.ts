@@ -58,6 +58,7 @@ export function toSummary(prompt: Prompt): PromptSummary | null {
     contentRating: prompt.contentRating,
     referenceRequired: Boolean(prompt.referenceRequired),
     cover: toImage(prompt.coverImage as Rel<Media>, prompt.title),
+    referenceImage: toImage(prompt.referenceImage as Rel<Media>, `${prompt.title}: original reference photo`),
     publishedAt: new Date(prompt.publishedAt).toISOString(),
     webUrl: `${SITE_URL}/${category.slug}/${style.slug}/${prompt.slug}/`,
   }

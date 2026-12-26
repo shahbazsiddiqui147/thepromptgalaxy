@@ -192,6 +192,15 @@ export const Prompts: CollectionConfig = {
                     condition: (data) => Boolean(data.referenceRequired),
                   },
                 },
+                {
+                  name: 'referenceImage',
+                  type: 'upload',
+                  relationTo: 'media',
+                  admin: {
+                    description:
+                      'Optional "before" photo used to make the example output. Shown on the prompt page and in the API. Upload each photo to Media once, then reuse it.',
+                  },
+                },
               ],
             },
             {

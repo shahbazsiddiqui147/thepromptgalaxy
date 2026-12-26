@@ -121,3 +121,17 @@ test('R2 is all or nothing', () => {
     assert.throws(() => r2Config({ ...full, [name]: '' }), new RegExp(name), name)
   }
 })
+
+test('the reference image is exposed like any other image, and is null when unset', () => {
+  assert.equal(toSummary(prompt)!.referenceImage, null)
+  assert.equal(toSummary({ ...prompt, referenceImage: 12 } as Prompt)!.referenceImage, null)
+  process.env.MEDIA_BASE_URL = 'https://media.thepromptgalaxy.com'
+  const withRef = { ...prompt, referenceImage: media } as unknown as Prompt
+  for (const out of [toSummary(withRef)!, toDetail(withRef)!]) {
+    assert.equal(out.referenceImage!.url, 'https://media.thepromptgalaxy.com/my%20shot.webp')
+    assert.equal(out.referenceImage!.width, 2000)
+    assert.equal(out.referenceImage!.height, 1500)
+    assert.equal(out.referenceImage!.alt, 'Golden Hour: original reference photo')
+  }
+  assert.deepEqual(promptDetail.strict().parse(toDetail(withRef)), toDetail(withRef))
+})
