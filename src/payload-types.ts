@@ -376,7 +376,7 @@ export interface Prompt {
    */
   referenceNote?: string | null;
   /**
-   * Optional "before" photo used to make the example output. Shown on the prompt page and in the API. Upload each photo to Media once, then reuse it.
+   * Optional "before" photo used to make the example output. The page labels it "AI-generated sample face", so use only AI-generated portraits. Upload each photo to Media once, then reuse it.
    */
   referenceImage?: (number | null) | Media;
   /**
