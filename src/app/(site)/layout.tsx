@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { archivo } from './fonts'
+import { ImageRetry } from '@/components/ImageRetry'
 import { getSiteSettings } from '@/lib/queries'
 import type { Media } from '@/payload-types'
 import './globals.css'
@@ -26,7 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={archivo.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ImageRetry />
+      </body>
     </html>
   )
 }
