@@ -20,7 +20,7 @@ export default async function ToolHubPage() {
       <div style={{ borderTop: '2px solid var(--color-text)' }}>
         {tools.length === 0 && <p className="empty-state">No tools published yet.</p>}
         {tools.map((tool, index) => (
-          <Link key={tool.id} href={`/tool/${tool.slug}/`} className="door-row" style={{ textDecoration: 'none' }}>
+          <Link key={tool.id} href={`/tool/${tool.slug}/`} data-track="tool_pick" className="door-row" style={{ textDecoration: 'none' }}>
             <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--color-accent)' }}>{String(index + 1).padStart(2, '0')}</span>
             <span style={{ fontSize: 22, fontWeight: 800 }}>{tool.name}</span>
             <span />

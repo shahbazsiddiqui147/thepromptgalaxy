@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { archivo } from './fonts'
 import { ImageRetry } from '@/components/ImageRetry'
+import { TrackClicks } from '@/components/site/TrackClicks'
+import { analyticsConfig, FLOWETRA_ORIGIN, gtmSnippet } from '@/lib/analytics/config'
 import { getSiteSettings } from '@/lib/queries'
 import type { Media } from '@/payload-types'
 import './globals.css'
@@ -24,12 +26,31 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+// Analytics is added here only. The admin and dashboard have their own root layouts.
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  const { flowetraKey, gtmId } = analyticsConfig()
+
   return (
     <html lang="en" className={archivo.variable}>
+      {gtmId && (
+        <head>
+          <script id="gtm" dangerouslySetInnerHTML={{ __html: gtmSnippet(gtmId) }} />
+        </head>
+      )}
       <body>
+        {gtmId && (
+          <noscript>
+            <iframe src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} title="Google Tag Manager" />
+          </noscript>
+        )}
         {children}
         <ImageRetry />
+        {flowetraKey && (
+          <>
+            <script defer src={`${FLOWETRA_ORIGIN}/t.js`} data-site={flowetraKey} />
+            <TrackClicks />
+          </>
+        )}
       </body>
     </html>
   )

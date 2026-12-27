@@ -58,6 +58,7 @@ export function ExampleWithReference({ example, reference }: { example: PanelIma
               ref={openButton}
               type="button"
               className="pip-button"
+              data-track="compare_open"
               aria-expanded="false"
               aria-label="Compare before and after. The original reference is an AI-generated sample face."
               onClick={toggle}

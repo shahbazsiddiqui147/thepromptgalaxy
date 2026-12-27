@@ -100,6 +100,7 @@ export function SaveButton({ promptId }: { promptId: number }) {
       <>
         <Link
           href="/login"
+          data-track="save_click"
           className="mono"
           style={{
             ...baseStyle,
@@ -143,6 +144,7 @@ export function SaveButton({ promptId }: { promptId: number }) {
         type="button"
         onClick={toggle}
         disabled={pending}
+        data-track={saved ? undefined : 'save_click'}
         className="mono"
         style={
           saved

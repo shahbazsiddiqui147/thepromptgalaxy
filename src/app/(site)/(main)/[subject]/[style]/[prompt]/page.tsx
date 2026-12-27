@@ -161,7 +161,7 @@ export default async function PromptPage({
             </span>
             {tools.map((tool) =>
               tool.slug ? (
-                <Link key={tool.id} href={`/tool/${tool.slug}/`} className="tag tag-outline" style={{ textDecoration: 'none' }}>
+                <Link key={tool.id} href={`/tool/${tool.slug}/`} data-track="tool_pick" className="tag tag-outline" style={{ textDecoration: 'none' }}>
                   {tool.name}
                   {tool.fit === 'great' ? ' · great fit' : ''}
                 </Link>

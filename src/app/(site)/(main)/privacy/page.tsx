@@ -21,21 +21,26 @@ const SECTIONS = [
   {
     id: 'cookies',
     title: '3. Cookies',
-    body: 'We use cookies to keep you signed in and to remember filter preferences like your last selected tool or category. You can disable cookies in your browser, though parts of the site may stop working correctly.',
+    body: 'We use cookies to keep you signed in and to remember filter preferences like your last selected tool or category. Google Analytics, loaded through Google Tag Manager (see Analytics and tags below), also sets cookies. You can disable or delete cookies in your browser, though parts of the site may stop working correctly.',
+  },
+  {
+    id: 'analytics',
+    title: '4. Analytics and tags',
+    body: 'We measure visits with Flowetra, our own analytics service, which sets no cookies. It records the page you viewed, campaign or ad tags in the link you followed, the referring site, your country, your browser, device type and screen size range, and actions such as copying or saving a prompt. Visitors are counted with a one-way code made from your IP address and browser details that changes every day; the IP address itself is not stored. Flowetra does not record you if your browser sends Do Not Track. Automated crawlers that request our pages are logged separately. We also use Google Tag Manager to load third-party tags, currently Google Analytics, which uses cookies and sends information about your visit to Google.',
   },
   {
     id: 'content',
-    title: '4. Submitted content',
+    title: '5. Submitted content',
     body: 'Prompts and example images you submit are reviewed before publishing and, once published, are shown publicly with your display name attributed as the author.',
   },
   {
     id: 'rights',
-    title: '5. Your rights',
+    title: '6. Your rights',
     body: 'You can request a copy of your data or ask us to delete your account at any time by contacting us. Deleting your account removes your saved prompts; published submissions remain unless you request removal separately.',
   },
   {
     id: 'contact',
-    title: '6. Contact',
+    title: '7. Contact',
     body: 'Questions about this policy can be sent through the contact page or to privacy@thepromptgalaxy.com.',
   },
 ]
@@ -54,7 +59,7 @@ export default function PrivacyPage() {
       <div style={{ padding: '48px 32px' }}>
         <span className="kicker">Legal</span>
         <h1 style={{ fontSize: 44, letterSpacing: '-0.03em', margin: '10px 0 8px' }}>Privacy policy</h1>
-        <p style={{ margin: '0 0 32px', fontSize: 13, color: 'var(--color-neutral-600)' }}>Last updated September 24, 2026</p>
+        <p style={{ margin: '0 0 32px', fontSize: 13, color: 'var(--color-neutral-600)' }}>Last updated December 28, 2026</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 15, color: 'var(--color-neutral-800)', lineHeight: 1.6 }}>
           {SECTIONS.map((section) => (
             <div key={section.id} id={section.id}>

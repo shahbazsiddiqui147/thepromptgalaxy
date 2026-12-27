@@ -9,6 +9,7 @@ export function CopyTextButton({ text, label }: { text: string; label: string })
     <button
       type="button"
       className="btn btn-primary btn-block"
+      data-track="prompt_copy"
       style={{ fontSize: 15, padding: '14px 16px', marginTop: 4 }}
       disabled={!text}
       onClick={async () => {

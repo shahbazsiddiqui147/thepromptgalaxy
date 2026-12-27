@@ -138,6 +138,7 @@ export function HomeExplorer({
                   key={item.id}
                   type="button"
                   className="tool-row"
+                  data-track={active ? undefined : 'tool_pick'}
                   aria-pressed={active}
                   onClick={() => setToolId(active ? null : item.id)}
                   style={{ opacity: !tool || active ? 1 : 0.55 }}
