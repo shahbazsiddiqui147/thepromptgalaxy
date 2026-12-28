@@ -4,14 +4,18 @@ import {
   STATIC_PAGES,
   categoryMeta,
   clampDescription,
+  comboMeta,
   comboTitle,
   filterRobots,
+  hubRobots,
   hubSchema,
   pageTitle,
   relFor,
   siteSchema,
+  styleMeta,
   toolMeta,
 } from '../src/lib/seo'
+import { buildSitemap, type SiteIndexData } from '../src/lib/siteIndex'
 
 const titleFits = (value: string) => assert.ok(value.length >= 45 && value.length <= 60, `title ${value.length}: ${value}`)
 const descriptionFits = (value: string) => assert.ok(value.length >= 130 && value.length <= 155, `description ${value.length}: ${value}`)
@@ -32,7 +36,7 @@ test('only links that add a filter or sort are nofollow', () => {
 
 test('every fixed page has a title and description of the right length, all different', () => {
   const pages = Object.entries(STATIC_PAGES)
-  assert.deepEqual(pages.map(([path]) => path).sort(), ['/', '/about/', '/browse/', '/contact/', '/premium/', '/search/', '/style/', '/tool/'])
+  assert.deepEqual(pages.map(([path]) => path).sort(), ['/', '/about/', '/browse/', '/chains/', '/contact/', '/premium/', '/privacy/', '/search/', '/style/', '/submit/', '/tool/'])
   for (const [, page] of pages) {
     titleFits(page.title.absolute)
     descriptionFits(page.description)
@@ -124,4 +128,39 @@ test('a hub page is a collection with breadcrumbs, listing what it links to', ()
   )
   assert.equal((page.mainEntity as { itemListElement: { url: string }[] }).itemListElement[0].url, 'https://thepromptgalaxy.com/retro/a/one/')
   assert.equal(graph(hubSchema({ path: '/comic/', name: 'Comic', description: 'd', crumbs: [], items: [] }))[0].mainEntity, undefined)
+})
+
+test('style and combination pages fit for every name in the library, and for shorter ones', () => {
+  for (const name of ['Black & White Editorial', 'Cozy & Seasonal', 'Cinematic Portrait', 'Professional Studio', '80s & 90s Flash', 'Comic', 'Oil Painting']) {
+    const meta = styleMeta(name)
+    titleFits(meta.title.absolute)
+    descriptionFits(meta.description)
+    assert.ok(meta.title.absolute.includes(name) && meta.description.includes(name), name)
+  }
+  for (const [style, subject] of [['80s & 90s Flash', 'Retro'], ['Black & White Editorial', 'Fashion'], ['Black & White Editorial', 'Portrait Photography'], ['Professional Studio', 'Portrait Photography'], ['Cinematic Portrait', 'Portrait Photography'], ['Cozy & Seasonal', 'Seasonal & Holidays']]) {
+    const meta = comboMeta(style, subject)
+    assert.deepEqual(meta.title, comboTitle(style, subject))
+    descriptionFits(meta.description)
+    assert.ok(meta.description.includes(style) && meta.description.includes(subject), meta.description)
+  }
+})
+
+test('a page with no published prompts stays out of the index until it has one', () => {
+  const hidden = { index: false, follow: true }
+  assert.deepEqual(hubRobots(0, {}), hidden)
+  assert.equal(hubRobots(1, {}), undefined)
+  assert.deepEqual(hubRobots(5, { sort: 'new' }), hidden)
+})
+
+test('the sitemap leaves out category, tool and style pages that have no prompts', () => {
+  const item = (slug: string) => ({ name: slug, slug, updatedAt: '2026-12-29T00:00:00.000Z' })
+  const data: SiteIndexData = {
+    subjects: [item('retro'), item('comic')],
+    tools: [item('chatgpt'), item('flux')],
+    styles: [item('flash'), item('oil')],
+    prompts: [{ title: 'One', slug: 'one', summary: '', subjectSlug: 'retro', styleSlug: 'flash', toolSlugs: ['chatgpt'], updatedAt: '2026-12-29T00:00:00.000Z' }],
+  }
+  const paths = buildSitemap(data, 3).map((entry) => new URL(entry.url).pathname)
+  for (const path of ['/retro/', '/tool/chatgpt/', '/style/flash/', '/retro/flash/one/', '/tool/', '/style/']) assert.ok(paths.includes(path), path)
+  for (const path of ['/comic/', '/tool/flux/', '/style/oil/']) assert.ok(!paths.includes(path), path)
 })

@@ -159,6 +159,12 @@ export async function getChainPrompts(): Promise<Prompt[]> {
   return result.docs
 }
 
+export async function countPublishedPrompts(field: 'subject' | 'artStyle' | 'tools.tool', id: number): Promise<number> {
+  const payload = await getPayloadClient()
+  const result = await payload.count({ collection: 'prompts', where: { and: [{ [field]: { equals: id } }, PUBLISHED] } })
+  return result.totalDocs
+}
+
 export async function getRecentPrompts(limit = 8): Promise<Prompt[]> {
   const payload = await getPayloadClient()
   const result = await payload.find({
@@ -322,6 +328,7 @@ export const getSiteIndexData = cache(async (): Promise<SiteIndexData> => {
           summary: prompt.quickAnswer || prompt.blurb || '',
           subjectSlug: subject.slug,
           styleSlug: style.slug,
+          toolSlugs: (prompt.tools ?? []).flatMap((entry) => (typeof entry.tool === 'object' && entry.tool?.slug ? [entry.tool.slug] : [])),
           updatedAt: prompt.updatedAt,
         },
       ]

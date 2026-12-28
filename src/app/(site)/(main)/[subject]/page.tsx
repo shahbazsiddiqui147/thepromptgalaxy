@@ -1,10 +1,10 @@
 import { JsonLd } from '@/components/JsonLd'
-import { categoryMeta, filterRobots, hubSchema } from '@/lib/seo'
+import { categoryMeta, hubRobots, hubSchema } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
 import { catalogHref } from '@/lib/catalog'
-import { getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getTools } from '@/lib/queries'
+import { countPublishedPrompts, getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getTools } from '@/lib/queries'
 import { sortPromptCards, toPromptCard, type PromptCardData } from '@/lib/promptView'
 import type { Tool } from '@/payload-types'
 
@@ -22,7 +22,7 @@ export async function generateMetadata({
   if (!subject) return {}
   return {
     ...categoryMeta(subject.name, subject.description),
-    robots: filterRobots(await searchParams),
+    robots: hubRobots(await countPublishedPrompts('subject', subject.id), await searchParams),
     alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/` },
   }
 }

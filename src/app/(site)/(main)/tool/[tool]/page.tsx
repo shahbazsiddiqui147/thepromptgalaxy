@@ -1,10 +1,10 @@
 import { JsonLd } from '@/components/JsonLd'
-import { filterRobots, hubSchema, toolMeta } from '@/lib/seo'
+import { hubRobots, hubSchema, toolMeta } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
 import { catalogHref } from '@/lib/catalog'
-import { getPublishedPrompts, getSaveCountMap, getSubjects, getToolBySlug } from '@/lib/queries'
+import { countPublishedPrompts, getPublishedPrompts, getSaveCountMap, getSubjects, getToolBySlug } from '@/lib/queries'
 import { sortPromptCards, toPromptCard } from '@/lib/promptView'
 import type { Subject } from '@/payload-types'
 
@@ -22,7 +22,7 @@ export async function generateMetadata({
   if (!tool) return {}
   return {
     ...toolMeta(tool.name),
-    robots: filterRobots(await searchParams),
+    robots: hubRobots(await countPublishedPrompts('tools.tool', tool.id), await searchParams),
     alternates: { canonical: `https://thepromptgalaxy.com/tool/${tool.slug}/` },
   }
 }

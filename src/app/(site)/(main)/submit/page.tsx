@@ -1,10 +1,10 @@
+import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { SubmitForm } from '@/components/site/SubmitForm'
 import { getArtStyles, getSubjects, getTools } from '@/lib/queries'
 
 export const metadata: Metadata = {
-  title: 'Submit a prompt',
-  description: 'Share a prompt you have tested.',
+  ...STATIC_PAGES['/submit/'],
   alternates: { canonical: 'https://thepromptgalaxy.com/submit/' },
 }
 

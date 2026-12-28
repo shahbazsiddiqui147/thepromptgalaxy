@@ -13,6 +13,7 @@ export type IndexedPrompt = {
   summary: string
   subjectSlug: string
   styleSlug: string
+  toolSlugs: string[]
   updatedAt: string
 }
 
@@ -43,11 +44,16 @@ export function buildSitemap(data: SiteIndexData, minPromptsForCombo: number): S
 
   const entry = (path: string, lastModified?: string): SitemapEntry => ({ url: `${SITE_URL}${path}`, lastModified })
 
+  // A category, tool or style with nothing published is noindex, so it is not listed either.
+  const subjects = new Set(data.prompts.map((prompt) => prompt.subjectSlug))
+  const tools = new Set(data.prompts.flatMap((prompt) => prompt.toolSlugs))
+  const styles = new Set(data.prompts.map((prompt) => prompt.styleSlug))
+
   return [
     ...STATIC_PATHS.map((path) => entry(path)),
-    ...data.subjects.map((subject) => entry(`/${subject.slug}/`, subject.updatedAt)),
-    ...data.tools.map((tool) => entry(`/tool/${tool.slug}/`, tool.updatedAt)),
-    ...data.styles.map((style) => entry(`/style/${style.slug}/`, style.updatedAt)),
+    ...data.subjects.filter((subject) => subjects.has(subject.slug)).map((subject) => entry(`/${subject.slug}/`, subject.updatedAt)),
+    ...data.tools.filter((tool) => tools.has(tool.slug)).map((tool) => entry(`/tool/${tool.slug}/`, tool.updatedAt)),
+    ...data.styles.filter((style) => styles.has(style.slug)).map((style) => entry(`/style/${style.slug}/`, style.updatedAt)),
     ...[...combos].filter(([, count]) => count >= minPromptsForCombo).map(([path]) => entry(path)),
     ...data.prompts.map((prompt) => entry(promptPath(prompt), prompt.updatedAt)),
   ]

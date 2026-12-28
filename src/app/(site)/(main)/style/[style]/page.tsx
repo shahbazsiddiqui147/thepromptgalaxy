@@ -1,7 +1,7 @@
-import { filterRobots } from '@/lib/seo'
+import { hubRobots, styleMeta } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
+import { countPublishedPrompts, getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
 
 export const dynamic = 'force-dynamic'
@@ -17,9 +17,8 @@ export async function generateMetadata({
   const artStyle = await getArtStyleBySlug(styleSlug)
   if (!artStyle) return {}
   return {
-    title: artStyle.name,
-    robots: filterRobots(await searchParams),
-    description: `Every prompt tagged with the ${artStyle.name} art style, across all subjects.`,
+    ...styleMeta(artStyle.name),
+    robots: hubRobots(await countPublishedPrompts('artStyle', artStyle.id), await searchParams),
     alternates: { canonical: `https://thepromptgalaxy.com/style/${artStyle.slug}/` },
   }
 }

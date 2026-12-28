@@ -1,9 +1,9 @@
+import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Privacy policy',
-  description: 'How The Prompt Galaxy collects, uses, and stores account and submission data.',
+  ...STATIC_PAGES['/privacy/'],
   alternates: { canonical: 'https://thepromptgalaxy.com/privacy/' },
 }
 

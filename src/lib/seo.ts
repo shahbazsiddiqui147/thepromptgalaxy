@@ -118,6 +118,46 @@ export const STATIC_PAGES = {
     description:
       'Premium is not open yet and there is nothing to buy. Every published prompt on The Prompt Galaxy is free to copy, with no subscription needed today.',
   },
+  '/chains/': {
+    title: pageTitle('Multi-Step AI Prompt Chains'),
+    description:
+      'Multi-step AI prompt chains: run each step in order in the same conversation, so every step carries context forward from the one before it.',
+  },
+  '/privacy/': {
+    title: pageTitle('Privacy Policy: Your Data and Cookies'),
+    description:
+      'How The Prompt Galaxy collects, uses and stores account and submission data, which cookies and analytics run on the site, and the choices you have.',
+  },
+  '/submit/': {
+    title: pageTitle('Submit Your AI Image Prompt'),
+    description:
+      'Share an AI image prompt you have tested. Every submission is reviewed and needs a real example output before it is published on The Prompt Galaxy.',
+  },
+}
+
+export function styleMeta(name: string) {
+  return {
+    title: fitTitle(`${name} AI Photo Prompts`, `${name} AI Photo Prompts to Copy`),
+    description: fitDescription(
+      `Browse ${name} AI photo prompts, free to copy. Each published prompt shows an example output, so you can judge the look before you paste it in.`,
+      `${name} AI photo prompts, free to copy. Each published prompt shows an example output, so you can judge the look before you paste it in.`,
+      `${name} AI photo prompts, free to copy. Each published one shows an example output so you can judge the look before you try it.`,
+      `Browse ${name} AI photo prompts from The Prompt Galaxy, free to copy. Each published prompt shows an example output, so you can judge the look.`,
+    ),
+  }
+}
+
+export function comboMeta(style: string, subject: string) {
+  return {
+    title: comboTitle(style, subject),
+    description: fitDescription(
+      `${subject} AI prompts in the ${style} style, free to copy. Each one shows an example output, so you can see the look before you try it yourself.`,
+      `${subject} prompts in the ${style} style, free to copy. Each one shows an example output, so you can see the look before you try it.`,
+      `${subject} prompts in the ${style} style, free to copy. Each one shows an example output, so you can judge the look first.`,
+      `${subject} prompts in the ${style} style, free to copy, each with an example output of the look.`,
+      `${subject} AI image prompts in the ${style} style, free to copy. Each one shows an example output, so you can see the look before you try it yourself.`,
+    ),
+  }
 }
 
 export function comboTitle(style: string, subject: string): { absolute: string } {
@@ -132,6 +172,11 @@ const FILTER_PARAMS = ['style', 'tool', 'subject', 'sort']
 /** A filtered or sorted view repeats the clean page, so it stays out of the index. */
 export function filterRobots(query: Record<string, unknown>): Metadata['robots'] {
   return FILTER_PARAMS.some((key) => query[key] !== undefined) ? { index: false, follow: true } : undefined
+}
+
+/** For category, style and tool pages: one with nothing published yet is not worth indexing. */
+export function hubRobots(publishedCount: number, query: Record<string, unknown>): Metadata['robots'] {
+  return publishedCount === 0 ? { index: false, follow: true } : filterRobots(query)
 }
 
 export function relFor(href: string): 'nofollow' | undefined {
