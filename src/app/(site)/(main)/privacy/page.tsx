@@ -1,4 +1,5 @@
-import { STATIC_PAGES } from '@/lib/seo'
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, pageSchema } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -48,6 +49,7 @@ const SECTIONS = [
 export default function PrivacyPage() {
   return (
     <div className="privacy-layout">
+      <JsonLd data={pageSchema('WebPage', '/privacy/')} />
       <div className="privacy-nav">
         <span className="footer-label">On this page</span>
         {SECTIONS.map((section) => (

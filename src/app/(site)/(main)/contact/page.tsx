@@ -1,4 +1,5 @@
-import { STATIC_PAGES } from '@/lib/seo'
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, pageSchema } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactForm } from '@/components/site/ContactForm'
@@ -11,12 +12,14 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <div className="contact-split">
+      <JsonLd data={pageSchema('ContactPage', '/contact/')} />
       <div style={{ padding: '56px 40px', borderRight: '2px solid var(--color-text)' }}>
         <span className="kicker">Contact</span>
         <h1 style={{ fontSize: 44, letterSpacing: '-0.03em', margin: '10px 0 16px' }}>Get in touch.</h1>
         <p style={{ margin: '0 0 32px', fontSize: 15, color: 'var(--color-neutral-700)', maxWidth: 420 }}>
           Questions about a prompt, a submission, or premium — send it over and we&apos;ll reply within two business days.
         </p>
+        <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>Send us a message</h2>
         <ContactForm />
       </div>
       <div style={{ padding: '56px 40px', background: 'var(--color-surface)', display: 'flex', flexDirection: 'column', gap: 28 }}>

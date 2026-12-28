@@ -14,6 +14,7 @@ export type IndexedPrompt = {
   subjectSlug: string
   styleSlug: string
   toolSlugs: string[]
+  isChain: boolean
   updatedAt: string
 }
 
@@ -28,7 +29,7 @@ export type SiteIndexData = {
 export type SitemapEntry = { url: string; lastModified?: string }
 
 // Indexable pages that exist regardless of content. /browse/, /search/ and /premium/ are noindex.
-const STATIC_PATHS = ['/', '/tool/', '/style/', '/chains/', '/about/', '/contact/', '/privacy/', '/submit/']
+const STATIC_PATHS = ['/', '/tool/', '/style/', '/about/', '/contact/', '/privacy/', '/submit/']
 
 export function promptPath(prompt: Pick<IndexedPrompt, 'subjectSlug' | 'styleSlug' | 'slug'>): string {
   return `/${prompt.subjectSlug}/${prompt.styleSlug}/${prompt.slug}/`
@@ -44,6 +45,8 @@ export function buildSitemap(data: SiteIndexData, minPromptsForCombo: number): S
 
   const entry = (path: string, lastModified?: string): SitemapEntry => ({ url: `${SITE_URL}${path}`, lastModified })
 
+  const chains = data.prompts.some((prompt) => prompt.isChain)
+
   // A category, tool or style with nothing published is noindex, so it is not listed either.
   const subjects = new Set(data.prompts.map((prompt) => prompt.subjectSlug))
   const tools = new Set(data.prompts.flatMap((prompt) => prompt.toolSlugs))
@@ -51,6 +54,7 @@ export function buildSitemap(data: SiteIndexData, minPromptsForCombo: number): S
 
   return [
     ...STATIC_PATHS.map((path) => entry(path)),
+    ...(chains ? [entry('/chains/')] : []),
     ...data.subjects.filter((subject) => subjects.has(subject.slug)).map((subject) => entry(`/${subject.slug}/`, subject.updatedAt)),
     ...data.tools.filter((tool) => tools.has(tool.slug)).map((tool) => entry(`/tool/${tool.slug}/`, tool.updatedAt)),
     ...data.styles.filter((style) => styles.has(style.slug)).map((style) => entry(`/style/${style.slug}/`, style.updatedAt)),

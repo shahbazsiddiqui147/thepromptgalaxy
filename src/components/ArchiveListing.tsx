@@ -50,6 +50,9 @@ export function ArchiveListing({
       </div>
       <h1 style={{ fontSize: 'clamp(36px, 6vw, 56px)', letterSpacing: '-0.03em', margin: '0 0 12px' }}>{title}</h1>
       <p style={{ color: 'var(--color-neutral-700)', fontSize: 15, maxWidth: 640, marginBottom: 24 }}>{intro}</p>
+      <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>
+        {prompts.length === 1 ? '1 prompt' : prompts.length > 1 ? `${prompts.length} prompts` : 'Prompts'}
+      </h2>
       <div className="card-grid">
         {prompts.map((prompt) => (
           <PromptCard key={prompt.id} prompt={prompt} />

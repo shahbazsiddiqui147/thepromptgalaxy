@@ -1,13 +1,20 @@
-import { STATIC_PAGES } from '@/lib/seo'
+import { STATIC_PAGES, hubRobots } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { getChainPrompts } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  ...STATIC_PAGES['/chains/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/chains/' },
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<Metadata> {
+  return {
+    ...STATIC_PAGES['/chains/'],
+    robots: hubRobots((await getChainPrompts()).length, await searchParams),
+    alternates: { canonical: 'https://thepromptgalaxy.com/chains/' },
+  }
 }
 
 export default async function ChainsPage() {

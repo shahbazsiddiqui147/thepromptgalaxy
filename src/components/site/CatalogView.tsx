@@ -81,7 +81,7 @@ export function CatalogView({
       </div>
 
       <div className="filter-bar">
-        <span style={{ fontWeight: 800, fontSize: 17 }}>{headline}</span>
+        <h2 style={{ fontFamily: 'inherit', fontWeight: 800, fontSize: 17, lineHeight: 'inherit', letterSpacing: 'normal', margin: 0 }}>{headline}</h2>
         {fitLabel && <span className="tag tag-accent">{fitLabel}</span>}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {chips.map((chip) => (

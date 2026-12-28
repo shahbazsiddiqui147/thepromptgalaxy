@@ -9,12 +9,14 @@ import {
   filterRobots,
   hubRobots,
   hubSchema,
+  pageSchema,
   pageTitle,
   relFor,
   siteSchema,
   styleMeta,
   toolMeta,
 } from '../src/lib/seo'
+import robots from '../src/app/robots'
 import { buildSitemap, type SiteIndexData } from '../src/lib/siteIndex'
 
 const titleFits = (value: string) => assert.ok(value.length >= 45 && value.length <= 60, `title ${value.length}: ${value}`)
@@ -158,9 +160,34 @@ test('the sitemap leaves out category, tool and style pages that have no prompts
     subjects: [item('retro'), item('comic')],
     tools: [item('chatgpt'), item('flux')],
     styles: [item('flash'), item('oil')],
-    prompts: [{ title: 'One', slug: 'one', summary: '', subjectSlug: 'retro', styleSlug: 'flash', toolSlugs: ['chatgpt'], updatedAt: '2026-12-29T00:00:00.000Z' }],
+    prompts: [{ title: 'One', slug: 'one', summary: '', subjectSlug: 'retro', styleSlug: 'flash', toolSlugs: ['chatgpt'], isChain: false, updatedAt: '2026-12-29T00:00:00.000Z' }],
   }
   const paths = buildSitemap(data, 3).map((entry) => new URL(entry.url).pathname)
   for (const path of ['/retro/', '/tool/chatgpt/', '/style/flash/', '/retro/flash/one/', '/tool/', '/style/']) assert.ok(paths.includes(path), path)
   for (const path of ['/comic/', '/tool/flux/', '/style/oil/']) assert.ok(!paths.includes(path), path)
+})
+
+test('the sitemap lists /chains/ only once a chain is published', () => {
+  const prompt = { title: 'One', slug: 'one', summary: '', subjectSlug: 'retro', styleSlug: 'flash', toolSlugs: [], updatedAt: '2026-12-29T00:00:00.000Z' }
+  const paths = (isChain: boolean) =>
+    buildSitemap({ subjects: [], tools: [], styles: [], prompts: [{ ...prompt, isChain }] }, 3).map((entry) => new URL(entry.url).pathname)
+  assert.ok(!paths(false).includes('/chains/'))
+  assert.ok(paths(true).includes('/chains/'))
+})
+
+test('robots.txt keeps crawlers off filter and sort addresses, first or later in the query', () => {
+  const { rules } = robots()
+  const disallow = (Array.isArray(rules) ? rules[0] : rules).disallow as string[]
+  for (const key of ['style', 'tool', 'subject', 'sort']) for (const rule of [`/*?${key}=`, `/*&${key}=`]) assert.ok(disallow.includes(rule), rule)
+  for (const rule of ['/admin/', '/api/', '/p/']) assert.ok(disallow.includes(rule), rule)
+})
+
+test('a fixed page says what kind of page it is', () => {
+  const page = pageSchema('AboutPage', '/about/')
+  assert.equal(page['@context'], 'https://schema.org')
+  assert.equal(page['@type'], 'AboutPage')
+  assert.equal(page.url, 'https://thepromptgalaxy.com/about/')
+  assert.equal(page.name, STATIC_PAGES['/about/'].title.absolute)
+  assert.equal(page.description, STATIC_PAGES['/about/'].description)
+  assert.deepEqual(page.isPartOf, { '@id': 'https://thepromptgalaxy.com/#website' })
 })

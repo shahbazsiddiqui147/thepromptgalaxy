@@ -329,6 +329,7 @@ export const getSiteIndexData = cache(async (): Promise<SiteIndexData> => {
           subjectSlug: subject.slug,
           styleSlug: style.slug,
           toolSlugs: (prompt.tools ?? []).flatMap((entry) => (typeof entry.tool === 'object' && entry.tool?.slug ? [entry.tool.slug] : [])),
+          isChain: Boolean(prompt.contentTypeUsesSteps),
           updatedAt: prompt.updatedAt,
         },
       ]

@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
       }
     : {}),
   trailingSlash: true,
+  // Every request waits for the title, description and robots tags, so they are always in <head>.
+  // Streamed, they can arrive in <body> whenever a page renders faster than its metadata.
+  htmlLimitedBots: /.*/,
   // sharp's libvips binary must be loaded from node_modules, not bundled.
   serverExternalPackages: ['sharp'],
   images: {

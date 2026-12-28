@@ -1,4 +1,5 @@
-import { STATIC_PAGES } from '@/lib/seo'
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, pageSchema } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLibraryStats } from '@/lib/queries'
@@ -26,6 +27,7 @@ export default async function AboutPage() {
 
   return (
     <>
+      <JsonLd data={pageSchema('AboutPage', '/about/')} />
       <div className="page-pad" style={{ paddingTop: 56, paddingBottom: 40, borderBottom: '2px solid var(--color-text)', maxWidth: 820 }}>
         <span className="kicker">About</span>
         <h1 style={{ fontSize: 56, letterSpacing: '-0.03em', margin: '12px 0 16px' }}>A library of prompts that have actually been tested.</h1>

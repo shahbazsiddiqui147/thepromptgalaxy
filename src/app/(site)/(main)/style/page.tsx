@@ -30,6 +30,7 @@ export default async function StyleHubPage() {
       <p style={{ margin: '0 0 20px', maxWidth: 640, color: 'var(--color-neutral-700)' }}>
         Styles are a third filter. Open one to see every prompt tagged with that look.
       </p>
+      <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>All art styles</h2>
       <div style={{ borderTop: '2px solid var(--color-text)' }}>
         {styles.length === 0 && <p className="empty-state">No art styles published yet.</p>}
         {styles.map((style, index) => (

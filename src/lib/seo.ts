@@ -167,7 +167,7 @@ export function comboTitle(style: string, subject: string): { absolute: string }
   return pageTitle(overlap ? `${style} Prompts for ${subject}` : `${style} ${subject} Prompts`)
 }
 
-const FILTER_PARAMS = ['style', 'tool', 'subject', 'sort']
+export const FILTER_PARAMS = ['style', 'tool', 'subject', 'sort']
 
 /** A filtered or sorted view repeats the clean page, so it stays out of the index. */
 export function filterRobots(query: Record<string, unknown>): Metadata['robots'] {
@@ -194,6 +194,13 @@ export function siteSchema(): Record<string, unknown> {
       { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE_NAME, url: `${SITE_URL}/`, publisher: { '@id': ORGANIZATION_ID } },
     ],
   }
+}
+
+/** For the fixed pages: says what kind of page this is, in the words of its title and description. */
+export function pageSchema(type: 'AboutPage' | 'ContactPage' | 'WebPage', path: keyof typeof STATIC_PAGES): Record<string, unknown> {
+  const url = `${SITE_URL}${path}`
+  const { title, description } = STATIC_PAGES[path]
+  return { '@context': 'https://schema.org', '@type': type, '@id': `${url}#page`, url, name: title.absolute, description, isPartOf: { '@id': WEBSITE_ID } }
 }
 
 type Named = { name: string; path: string }

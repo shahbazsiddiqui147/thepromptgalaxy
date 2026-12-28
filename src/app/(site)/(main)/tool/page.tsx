@@ -28,6 +28,7 @@ export default async function ToolHubPage() {
       />
       <span className="kicker">By tool</span>
       <h1 style={{ fontSize: 'clamp(40px, 6vw, 64px)', letterSpacing: '-0.03em', margin: '8px 0 20px' }}>Tools</h1>
+      <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>All AI tools</h2>
       <div style={{ borderTop: '2px solid var(--color-text)' }}>
         {tools.length === 0 && <p className="empty-state">No tools published yet.</p>}
         {tools.map((tool, index) => (
