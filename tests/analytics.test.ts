@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { botHitPayload, sendBotHit } from '../src/lib/analytics/bot-hit'
 import { analyticsConfig, gtmSnippet } from '../src/lib/analytics/config'
-import { eventFromTarget, track } from '../src/lib/analytics/events'
+import { applyConsent, clearGoogleCookies, storedConsent } from '../src/lib/analytics/consent'
+import { eventFromTarget, toolPickEvent, track } from '../src/lib/analytics/events'
 
 const KEY = '0123456789abcdef0123456789abcdef'
 const GPTBOT = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot'
@@ -78,7 +79,7 @@ test('an event queues until the tracker has loaded, then calls it', () => {
 
 test('tracking never throws into the page', () => {
   assert.doesNotThrow(() =>
-    track('tool_pick', {
+    track('tool_pick_chatgpt', {
       saga: {
         track: () => {
           throw new Error('broken')
@@ -86,14 +87,84 @@ test('tracking never throws into the page', () => {
       },
     }),
   )
-  assert.doesNotThrow(() => track('tool_pick', undefined))
+  assert.doesNotThrow(() => track('tool_pick_chatgpt', undefined))
 })
 
-test('only the four known events are read from a click', () => {
-  const element = (value: string | null) => ({ closest: () => (value === null ? null : { getAttribute: () => value }) })
-  for (const name of ['prompt_copy', 'tool_pick', 'save_click', 'compare_open']) assert.equal(eventFromTarget(element(name)), name)
-  assert.equal(eventFromTarget(element('something_else')), null)
+const element = (value: string | null) => ({ closest: () => (value === null ? null : { getAttribute: () => value }) })
+
+test('only the known events are read from a click', () => {
+  for (const name of ['prompt_copy', 'save_click', 'compare_open', 'tool_pick_chatgpt', 'tool_pick_nano-banana']) assert.equal(eventFromTarget(element(name)), name)
+  for (const name of ['something_else', 'tool_pick', 'tool_pick_', 'tool_pick_Bad Slug', `tool_pick_${'a'.repeat(80)}`]) assert.equal(eventFromTarget(element(name)), null, name)
   assert.equal(eventFromTarget(element(null)), null)
   assert.equal(eventFromTarget(null), null)
   assert.equal(eventFromTarget({}), null)
+})
+
+test('the tool event carries the slug, within what Flowetra accepts', () => {
+  assert.equal(toolPickEvent('chatgpt'), 'tool_pick_chatgpt')
+  assert.equal(toolPickEvent('midjourney'), 'tool_pick_midjourney')
+  assert.equal(toolPickEvent(''), undefined)
+  assert.equal(toolPickEvent(null), undefined)
+  const long = toolPickEvent('x'.repeat(200))!
+  assert.equal(long.length, 80)
+  assert.equal(eventFromTarget(element(long)), long)
+})
+
+// Runs the head snippet the way a browser would and returns what it pushed.
+const runSnippet = (stored: string | null) => {
+  const window: { dataLayer?: unknown[] } = {}
+  const scripts: { src?: string }[] = []
+  const first = { parentNode: { insertBefore: (node: { src?: string }) => scripts.push(node) } }
+  const document = { getElementsByTagName: () => [first], createElement: () => ({}) }
+  const localStorage = { getItem: () => stored }
+  new Function('window', 'document', 'localStorage', `with (window) { ${gtmSnippet('GTM-ABC1234').replaceAll('dataLayer.push', 'window.dataLayer.push')} }`)(window, document, localStorage)
+  const entries = window.dataLayer!.map((entry) => ('length' in (entry as object) ? Array.from(entry as ArrayLike<unknown>) : entry))
+  return { entries, scripts }
+}
+const DENIED = { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }
+const GRANTED = { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }
+
+test('consent is denied by default, before the container is loaded', () => {
+  const { entries, scripts } = runSnippet(null)
+  assert.deepEqual(entries[0], ['consent', 'default', DENIED])
+  assert.equal((entries[1] as { event?: string }).event, 'gtm.js')
+  assert.equal(entries.length, 2)
+  assert.match(scripts[0].src!, /gtm\.js\?id=GTM-ABC1234/)
+})
+
+test('a visitor who accepted earlier is granted before the container is loaded', () => {
+  const { entries } = runSnippet('granted')
+  assert.deepEqual(entries.slice(0, 2), [['consent', 'default', DENIED], ['consent', 'update', GRANTED]])
+  assert.equal(runSnippet('denied').entries.length, 2)
+})
+
+test('a choice is stored and passed to Google', () => {
+  const saved: Record<string, string> = {}
+  const sent: unknown[][] = []
+  const host = { localStorage: { getItem: (k: string) => saved[k] ?? null, setItem: (k: string, v: string) => void (saved[k] = v) }, gtag: (...args: unknown[]) => void sent.push(args), document: { cookie: '' }, location: { hostname: 'localhost' } }
+  assert.equal(storedConsent(host), null)
+  applyConsent('granted', host)
+  assert.equal(storedConsent(host), 'granted')
+  applyConsent('denied', host)
+  assert.equal(storedConsent(host), 'denied')
+  assert.deepEqual(sent, [['consent', 'update', GRANTED], ['consent', 'update', DENIED]])
+})
+
+test('blocked storage does not break the page', () => {
+  const broken = { localStorage: { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }, document: { cookie: '' }, location: { hostname: 'localhost' } }
+  assert.equal(storedConsent(broken), null)
+  assert.doesNotThrow(() => applyConsent('granted', broken))
+})
+
+test('declining removes Google cookies and leaves the others', () => {
+  const written: string[] = []
+  const document = {
+    get cookie() { return '_ga=GA1.1.1; _ga_01MXNRVNZE=GS1; _gcl_au=1; payload-token=keep' },
+    set cookie(value: string) { written.push(value) },
+  }
+  clearGoogleCookies(document, 'www.thepromptgalaxy.com')
+  for (const name of ['_ga', '_ga_01MXNRVNZE', '_gcl_au']) {
+    assert.ok(written.some((w) => w.startsWith(`${name}=;`) && w.includes('domain=.thepromptgalaxy.com')), name)
+  }
+  assert.ok(written.every((w) => !w.startsWith('payload-token') && w.includes('Max-Age=0')))
 })

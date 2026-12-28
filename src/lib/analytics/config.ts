@@ -5,6 +5,8 @@
 // would stay empty forever. Read this way they come from the running container, like every
 // other value this site uses.
 
+import { CONSENT_KEY, consentSettings } from './consent'
+
 type Env = Record<string, string | undefined>
 
 const FLOWETRA_KEY = 'NEXT_PUBLIC_FLOWETRA_SITE_KEY'
@@ -25,9 +27,15 @@ export function analyticsConfig(env: Env = process.env) {
   }
 }
 
-/** Google's standard container snippet. `id` must come from analyticsConfig, which checks its shape. */
+/**
+ * Google's standard container snippet, with Consent Mode v2 set before it: everything is denied
+ * until the visitor accepts. `id` must come from analyticsConfig, which checks its shape.
+ */
 export function gtmSnippet(id: string): string {
-  return `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',${JSON.stringify(consentSettings('denied'))});
+try{if(localStorage.getItem('${CONSENT_KEY}')==='granted')gtag('consent','update',${JSON.stringify(consentSettings('granted'))});}catch(e){}
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);

@@ -804,3 +804,45 @@ select {
     gap: 8px;
   }
 }
+
+/* Cookie consent bar, and the footer button that reopens it */
+.consent-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  background: var(--color-bg);
+  border-top: 2px solid var(--color-text);
+  font-size: 14px;
+}
+.consent-bar p {
+  margin: 0;
+  flex: 1 1 260px;
+}
+.consent-actions {
+  display: flex;
+  gap: 8px;
+}
+.consent-actions .btn {
+  min-width: 112px;
+}
+/* Room to scroll the end of the page out from behind the bar. */
+body:has(.consent-bar) {
+  padding-bottom: 130px;
+}
+.cookie-settings {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}

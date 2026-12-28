@@ -21,12 +21,12 @@ const SECTIONS = [
   {
     id: 'cookies',
     title: '3. Cookies',
-    body: 'We use cookies to keep you signed in and to remember filter preferences like your last selected tool or category. Google Analytics, loaded through Google Tag Manager (see Analytics and tags below), also sets cookies. You can disable or delete cookies in your browser, though parts of the site may stop working correctly.',
+    body: 'We use cookies to keep you signed in and to remember filter preferences like your last selected tool or category. Google Analytics, loaded through Google Tag Manager (see Analytics and tags below), sets cookies only if you choose Accept on our cookie bar. You can change that choice at any time with Cookie settings at the foot of the page; we remember it in your browser’s local storage. You can disable or delete cookies in your browser, though parts of the site may stop working correctly.',
   },
   {
     id: 'analytics',
     title: '4. Analytics and tags',
-    body: 'We measure visits with Flowetra, our own analytics service, which sets no cookies. It records the page you viewed, campaign or ad tags in the link you followed, the referring site, your country, your browser, device type and screen size range, and actions such as copying or saving a prompt. Visitors are counted with a one-way code made from your IP address and browser details that changes every day; the IP address itself is not stored. Flowetra does not record you if your browser sends Do Not Track. Automated crawlers that request our pages are logged separately. We also use Google Tag Manager to load third-party tags, currently Google Analytics, which uses cookies and sends information about your visit to Google.',
+    body: 'We measure visits with Flowetra, our own analytics service, which sets no cookies. It records the page you viewed, campaign or ad tags in the link you followed, the referring site, your country, your browser, device type and screen size range, and actions such as copying or saving a prompt. Visitors are counted with a one-way code made from your IP address and browser details that changes every day; the IP address itself is not stored. Flowetra does not record you if your browser sends Do Not Track. Automated crawlers that request our pages are logged separately. We also use Google Tag Manager to load third-party tags, currently Google Analytics. Until you accept, and if you decline, Google’s tags set no cookies but still send Google limited signals about your visit, such as the page address. If you accept, Google Analytics sets cookies and sends Google information about your visit.',
   },
   {
     id: 'content',

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { archivo } from './fonts'
 import { ImageRetry } from '@/components/ImageRetry'
+import { ConsentBar } from '@/components/site/ConsentBar'
 import { TrackClicks } from '@/components/site/TrackClicks'
 import { analyticsConfig, FLOWETRA_ORIGIN, gtmSnippet } from '@/lib/analytics/config'
 import { getSiteSettings } from '@/lib/queries'
@@ -45,6 +46,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         )}
         {children}
         <ImageRetry />
+        {gtmId && <ConsentBar />}
         {flowetraKey && (
           <>
             <script defer src={`${FLOWETRA_ORIGIN}/t.js`} data-site={flowetraKey} />

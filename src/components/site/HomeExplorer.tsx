@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { toolPickEvent } from '@/lib/analytics/events'
 
 type DoorItem = { id: number; slug: string; name: string; count: number }
 type PairCount = { subjectId: number; toolId: number; count: number }
@@ -138,7 +139,7 @@ export function HomeExplorer({
                   key={item.id}
                   type="button"
                   className="tool-row"
-                  data-track={active ? undefined : 'tool_pick'}
+                  data-track={active ? undefined : toolPickEvent(item.slug)}
                   aria-pressed={active}
                   onClick={() => setToolId(active ? null : item.id)}
                   style={{ opacity: !tool || active ? 1 : 0.55 }}

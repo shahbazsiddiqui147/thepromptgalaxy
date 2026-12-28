@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { CookieSettingsButton } from '@/components/site/CookieSettingsButton'
 import { SocialIcons } from '@/components/site/SocialIcons'
+import { analyticsConfig } from '@/lib/analytics/config'
 
 export function SiteFooter({
   promptCount,
@@ -44,6 +46,7 @@ export function SiteFooter({
           <Link href="/about/">About</Link>
           <Link href="/contact/">Contact</Link>
           <Link href="/privacy/">Privacy</Link>
+          {analyticsConfig().gtmId && <CookieSettingsButton />}
         </div>
       </div>
       <div className="legal-bar">© {new Date().getFullYear()} ThePromptGalaxy</div>
