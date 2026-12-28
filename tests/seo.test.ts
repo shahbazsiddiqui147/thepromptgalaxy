@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  STATIC_PAGES,
+  categoryMeta,
+  clampDescription,
+  comboTitle,
+  filterRobots,
+  hubSchema,
+  pageTitle,
+  relFor,
+  siteSchema,
+  toolMeta,
+} from '../src/lib/seo'
+
+const titleFits = (value: string) => assert.ok(value.length >= 45 && value.length <= 60, `title ${value.length}: ${value}`)
+const descriptionFits = (value: string) => assert.ok(value.length >= 130 && value.length <= 155, `description ${value.length}: ${value}`)
+
+test('a filter or sort parameter keeps a page out of the index but lets links be followed', () => {
+  for (const key of ['style', 'tool', 'subject', 'sort']) {
+    assert.deepEqual(filterRobots({ [key]: 'x' }), { index: false, follow: true }, key)
+    assert.deepEqual(filterRobots({ [key]: '' }), { index: false, follow: true }, `empty ${key}`)
+  }
+  assert.equal(filterRobots({}), undefined)
+  assert.equal(filterRobots({ utm_source: 'x', style: undefined }), undefined)
+})
+
+test('only links that add a filter or sort are nofollow', () => {
+  for (const href of ['/retro/?tool=chatgpt', '/retro/?style=a&sort=new', '/tool/flux/?subject=retro', '/search/?q=x&sort=new']) assert.equal(relFor(href), 'nofollow', href)
+  for (const href of ['/retro/', '/tool/', '/#categories', '/search/?q=x']) assert.equal(relFor(href), undefined, href)
+})
+
+test('every fixed page has a title and description of the right length, all different', () => {
+  const pages = Object.entries(STATIC_PAGES)
+  assert.deepEqual(pages.map(([path]) => path).sort(), ['/', '/about/', '/browse/', '/contact/', '/premium/', '/search/', '/style/', '/tool/'])
+  for (const [, page] of pages) {
+    titleFits(page.title.absolute)
+    descriptionFits(page.description)
+  }
+  assert.equal(new Set(pages.map(([, p]) => p.title.absolute)).size, pages.length)
+  assert.equal(new Set(pages.map(([, p]) => p.description)).size, pages.length)
+})
+
+test('category and tool pages fit for every name in the library, and for longer and shorter ones', () => {
+  for (const name of ['Comic', 'Fashion', 'Painterly', 'Portrait Photography', 'Retro', 'Seasonal & Holidays', 'Travel', 'Pets', 'Food and Drink']) {
+    const meta = categoryMeta(name, null)
+    titleFits(meta.title.absolute)
+    descriptionFits(meta.description)
+    assert.ok(meta.title.absolute.includes(name) && meta.description.includes(name))
+  }
+  for (const name of ['ChatGPT', 'Flux', 'Midjourney', 'Nano Banana', 'Seedream', 'Sora', 'Adobe Firefly']) {
+    const meta = toolMeta(name)
+    titleFits(meta.title.absolute)
+    descriptionFits(meta.description)
+    assert.ok(meta.title.absolute.includes(name) && meta.description.includes(name))
+  }
+})
+
+test('a description written in the admin is kept, and extended when it is short', () => {
+  const short = 'AI photo prompts for New Year, winter and festive moments, built around your own face.'
+  const extended = categoryMeta('Seasonal & Holidays', short).description
+  assert.ok(extended.startsWith(short))
+  descriptionFits(extended)
+
+  const good = `${'Hand-picked festive portraits you can copy, '.repeat(3)}ready to use.`.slice(0, 140)
+  assert.equal(categoryMeta('Retro', good).description, good)
+})
+
+test('the site name is dropped only when it would push a title past 60 characters', () => {
+  assert.equal(pageTitle('Executive Profile Headshot').absolute, 'Executive Profile Headshot — The Prompt Galaxy')
+  for (const long of ['Founder Portrait Prompt for Press Profiles', 'Natural Light Portrait Prompt for ChatGPT', 'Korean Drama Snow Photo Prompt (3 Panels)']) assert.equal(pageTitle(long).absolute, long)
+})
+
+test('combination pages: in range, and no word said twice in a row', () => {
+  const pairs = [
+    ['80s & 90s Flash', 'Retro'],
+    ['Black & White Editorial', 'Fashion'],
+    ['Black & White Editorial', 'Portrait Photography'],
+    ['Professional Studio', 'Portrait Photography'],
+    ['Cinematic Portrait', 'Portrait Photography'],
+    ['Cozy & Seasonal', 'Seasonal & Holidays'],
+  ]
+  for (const [style, subject] of pairs) {
+    const title = comboTitle(style, subject).absolute
+    titleFits(title)
+    assert.doesNotMatch(title, /\b(\w+) \1\b/, title)
+  }
+})
+
+test('a long description is cut at a clause, not mid-sentence', () => {
+  const wet = 'Upload a clear selfie and paste this prompt to get a black and white close-up with damp, slicked-back hair and water beading on your skin, lit hard from one side.'
+  assert.equal(clampDescription(wet), 'Upload a clear selfie and paste this prompt to get a black and white close-up with damp, slicked-back hair and water beading on your skin.')
+  assert.equal(clampDescription('Short and fine.'), 'Short and fine.')
+  const unbroken = clampDescription('word '.repeat(60))
+  assert.ok(unbroken.length <= 155 && unbroken.endsWith('word…'), unbroken)
+})
+
+const graph = (schema: Record<string, unknown>) => schema['@graph'] as Record<string, unknown>[]
+
+test('the home page describes the site and the organisation', () => {
+  const [organization, website] = graph(siteSchema())
+  assert.equal(organization['@type'], 'Organization')
+  assert.equal(website['@type'], 'WebSite')
+  assert.equal(website.url, 'https://thepromptgalaxy.com/')
+  assert.deepEqual(website.publisher, { '@id': organization['@id'] })
+})
+
+test('a hub page is a collection with breadcrumbs, listing what it links to', () => {
+  const [page, trail] = graph(
+    hubSchema({
+      path: '/tool/flux/',
+      name: 'Flux',
+      description: 'd',
+      crumbs: [{ name: 'Tools', path: '/tool/' }, { name: 'Flux', path: '/tool/flux/' }],
+      items: [{ name: 'One', path: '/retro/a/one/' }],
+    }),
+  )
+  assert.equal(page['@type'], 'CollectionPage')
+  assert.equal(page.url, 'https://thepromptgalaxy.com/tool/flux/')
+  assert.equal(trail['@type'], 'BreadcrumbList')
+  assert.deepEqual(
+    (trail.itemListElement as { name: string; item: string }[]).map((e) => [e.name, e.item]),
+    [['Home', 'https://thepromptgalaxy.com/'], ['Tools', 'https://thepromptgalaxy.com/tool/'], ['Flux', 'https://thepromptgalaxy.com/tool/flux/']],
+  )
+  assert.equal((page.mainEntity as { itemListElement: { url: string }[] }).itemListElement[0].url, 'https://thepromptgalaxy.com/retro/a/one/')
+  assert.equal(graph(hubSchema({ path: '/comic/', name: 'Comic', description: 'd', crumbs: [], items: [] }))[0].mainEntity, undefined)
+})

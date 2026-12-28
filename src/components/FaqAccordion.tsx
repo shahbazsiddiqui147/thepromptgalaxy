@@ -21,9 +21,9 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
   return (
     <div style={{ marginTop: 40 }}>
       <JsonLd data={schema} />
-      <div className="mono" style={{ fontSize: 11, color: 'var(--color-neutral-700)', letterSpacing: '0.15em', marginBottom: 4 }}>
+      <h2 className="mono" style={{ margin: '0 0 4px', fontFamily: 'var(--font-body)', fontWeight: 400, lineHeight: 1.55, fontSize: 11, color: 'var(--color-neutral-700)', letterSpacing: '0.15em' }}>
         FREQUENTLY ASKED QUESTIONS
-      </div>
+      </h2>
       {faqs.map((f, i) => (
         <div key={f.question} style={{ borderBottom: '1px solid var(--color-divider)' }}>
           <button

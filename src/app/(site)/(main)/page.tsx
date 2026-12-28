@@ -1,3 +1,7 @@
+import type { Metadata } from 'next'
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, siteSchema } from '@/lib/seo'
+import { SITE_URL } from '@/lib/siteIndex'
 import Link from 'next/link'
 import { AdSlot } from '@/components/AdSlot'
 import { PromptCard } from '@/components/PromptCard'
@@ -13,6 +17,8 @@ import {
 import { toPromptCard } from '@/lib/promptView'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = { ...STATIC_PAGES['/'], alternates: { canonical: `${SITE_URL}/` } }
 
 const STEPS = [
   { n: '01', title: 'Pick a category or tool', body: 'Start from what you’re making, or the tool you already use.' },
@@ -70,6 +76,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={siteSchema()} />
       <HomeExplorer
         totalPrompts={cards.length}
         subjects={subjects.map((subject) => ({

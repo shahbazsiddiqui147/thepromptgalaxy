@@ -1,3 +1,5 @@
+import { STATIC_PAGES, relFor } from '@/lib/seo'
+import { SITE_URL } from '@/lib/siteIndex'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PromptCard } from '@/components/PromptCard'
@@ -7,7 +9,8 @@ import { getSaveCountMap, searchPrompts } from '@/lib/queries'
 import { sortPromptCards, toPromptCard } from '@/lib/promptView'
 
 export const metadata: Metadata = {
-  title: 'Search',
+  ...STATIC_PAGES['/search/'],
+  alternates: { canonical: `${SITE_URL}/search/` },
   robots: { index: false, follow: true },
 }
 
@@ -119,7 +122,7 @@ export default async function SearchPage({
         <div>
           <div style={{ padding: '16px 24px', borderBottom: '2px solid var(--color-divider)', fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
             <span>{filtered.length} prompts</span>
-            <Link href={href({ sort: sort === 'saved' ? 'new' : 'saved' })} style={{ color: 'var(--color-text)', textDecoration: 'none' }}>
+            <Link href={href({ sort: sort === 'saved' ? 'new' : 'saved' })} rel={relFor(href({ sort: sort === 'saved' ? 'new' : 'saved' }))} style={{ color: 'var(--color-text)', textDecoration: 'none' }}>
               Sort: {sort === 'saved' ? 'Most saved' : 'Newest'} ▾
             </Link>
           </div>
@@ -149,7 +152,7 @@ function FacetGroup({
       <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.length === 0 && <span style={{ color: 'var(--color-neutral-600)' }}>None yet</span>}
         {items.map((item) => (
-          <Link key={item.key} href={item.href} className="facet">
+          <Link key={item.key} href={item.href} rel={relFor(item.href)} className="facet">
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="facet-box" style={{ background: item.current ? 'var(--color-accent)' : 'transparent' }} />
               {item.name}

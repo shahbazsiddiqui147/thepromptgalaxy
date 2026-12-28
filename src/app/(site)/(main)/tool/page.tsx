@@ -1,3 +1,5 @@
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, hubSchema } from '@/lib/seo'
 import { toolPickEvent } from '@/lib/analytics/events'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -6,8 +8,7 @@ import { getTools } from '@/lib/queries'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Tools',
-  description: 'Browse every AI image-generation tool covered in The Prompt Galaxy, and every prompt tested with it.',
+  ...STATIC_PAGES['/tool/'],
   alternates: { canonical: 'https://thepromptgalaxy.com/tool/' },
 }
 
@@ -16,6 +17,15 @@ export default async function ToolHubPage() {
 
   return (
     <div className="page-pad" style={{ paddingTop: 40, paddingBottom: 56 }}>
+      <JsonLd
+        data={hubSchema({
+          path: '/tool/',
+          name: 'Tools',
+          description: STATIC_PAGES['/tool/'].description,
+          crumbs: [{ name: 'Tools', path: '/tool/' }],
+          items: tools.map((item) => ({ name: item.name, path: `/tool/${item.slug}/` })),
+        })}
+      />
       <span className="kicker">By tool</span>
       <h1 style={{ fontSize: 'clamp(40px, 6vw, 64px)', letterSpacing: '-0.03em', margin: '8px 0 20px' }}>Tools</h1>
       <div style={{ borderTop: '2px solid var(--color-text)' }}>

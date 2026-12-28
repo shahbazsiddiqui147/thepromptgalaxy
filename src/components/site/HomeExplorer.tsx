@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toolPickEvent } from '@/lib/analytics/events'
+import { relFor } from '@/lib/seo'
 
 type DoorItem = { id: number; slug: string; name: string; count: number }
 type PairCount = { subjectId: number; toolId: number; count: number }
@@ -63,7 +64,7 @@ export function HomeExplorer({
         <h1 className="display-hero">{hero}</h1>
         {(subject || tool) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-            <Link href={ctaHref} className="btn btn-primary" style={{ fontSize: 15, padding: '12px 16px' }}>
+            <Link href={ctaHref} rel={relFor(ctaHref)} className="btn btn-primary" style={{ fontSize: 15, padding: '12px 16px' }}>
               {ctaLabel}
               <span style={{ marginLeft: 8 }}>→</span>
             </Link>
@@ -163,7 +164,7 @@ export function HomeExplorer({
           {subject && visibleStyles.length === 0 && <span className="tag tag-neutral">No art styles in this category yet</span>}
           {subject &&
             visibleStyles.map((style) => (
-              <Link key={style.slug} href={`/${subject.slug}/?style=${encodeURIComponent(style.slug)}`} className="tag tag-neutral" style={{ textDecoration: 'none' }}>
+              <Link key={style.slug} href={`/${subject.slug}/?style=${encodeURIComponent(style.slug)}`} rel="nofollow" className="tag tag-neutral" style={{ textDecoration: 'none' }}>
                 {style.name}
               </Link>
             ))}

@@ -1,3 +1,5 @@
+import { JsonLd } from '@/components/JsonLd'
+import { STATIC_PAGES, hubSchema } from '@/lib/seo'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getArtStyles } from '@/lib/queries'
@@ -5,8 +7,7 @@ import { getArtStyles } from '@/lib/queries'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Art Styles',
-  description: 'Browse every art style in The Prompt Galaxy — pick a look to see every prompt tagged with it.',
+  ...STATIC_PAGES['/style/'],
   alternates: { canonical: 'https://thepromptgalaxy.com/style/' },
 }
 
@@ -15,6 +16,15 @@ export default async function StyleHubPage() {
 
   return (
     <div className="page-pad" style={{ paddingTop: 40, paddingBottom: 56 }}>
+      <JsonLd
+        data={hubSchema({
+          path: '/style/',
+          name: 'Art styles',
+          description: STATIC_PAGES['/style/'].description,
+          crumbs: [{ name: 'Art styles', path: '/style/' }],
+          items: styles.map((item) => ({ name: item.name, path: `/style/${item.slug}/` })),
+        })}
+      />
       <span className="kicker">Styles</span>
       <h1 style={{ fontSize: 'clamp(40px, 6vw, 64px)', letterSpacing: '-0.03em', margin: '8px 0 20px' }}>Art styles</h1>
       <p style={{ margin: '0 0 20px', maxWidth: 640, color: 'var(--color-neutral-700)' }}>

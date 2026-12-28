@@ -8,9 +8,9 @@ export function QuickAnswer({ text }: { text: string }) {
         marginBottom: 24,
       }}
     >
-      <div className="mono" style={{ fontSize: 10, color: 'var(--color-accent-700)', letterSpacing: '0.15em', marginBottom: 6 }}>
+      <h2 className="mono" style={{ margin: '0 0 6px', fontFamily: 'var(--font-body)', fontWeight: 400, lineHeight: 1.55, fontSize: 10, color: 'var(--color-accent-700)', letterSpacing: '0.15em' }}>
         QUICK ANSWER
-      </div>
+      </h2>
       <p style={{ color: 'var(--color-text)', fontSize: 14, lineHeight: 1.55, margin: 0 }}>{text}</p>
     </div>
   )

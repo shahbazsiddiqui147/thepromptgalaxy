@@ -1,3 +1,4 @@
+import { relFor } from '@/lib/seo'
 import Link from 'next/link'
 import { PromptCard } from '@/components/PromptCard'
 import type { PromptCardData } from '@/lib/promptView'
@@ -40,6 +41,7 @@ export function CatalogView({
         {mirror ? (
           <Link
             href={mirror.href}
+            rel={relFor(mirror.href)}
             className="mirror-card"
             style={
               mirror.tone === 'accent'
@@ -71,7 +73,7 @@ export function CatalogView({
 
       <div className="tab-row">
         {tabs.map((tab) => (
-          <Link key={tab.key} href={tab.href} className="tab-link" aria-current={tab.current ? 'page' : undefined}>
+          <Link key={tab.key} href={tab.href} rel={relFor(tab.href)} className="tab-link" aria-current={tab.current ? 'page' : undefined}>
             <span style={{ fontWeight: 800 }}>{tab.label}</span>
             {tab.count && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{tab.count}</span>}
           </Link>
@@ -86,6 +88,7 @@ export function CatalogView({
             <Link
               key={chip.key}
               href={chip.href}
+              rel={relFor(chip.href)}
               className="tag tag-neutral"
               style={{
                 textDecoration: 'none',
@@ -98,7 +101,7 @@ export function CatalogView({
           ))}
         </div>
         <span>Price: All</span>
-        <Link href={sort === 'saved' ? sortNewHref : sortSavedHref} style={{ color: 'var(--color-text)', textDecoration: 'none' }}>
+        <Link href={sort === 'saved' ? sortNewHref : sortSavedHref} rel={relFor(sort === 'saved' ? sortNewHref : sortSavedHref)} style={{ color: 'var(--color-text)', textDecoration: 'none' }}>
           Sort: {sort === 'saved' ? 'Most saved' : 'Newest'} ▾
         </Link>
       </div>

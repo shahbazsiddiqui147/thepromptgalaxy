@@ -1,3 +1,4 @@
+import { comboTitle, filterRobots } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import {
@@ -12,8 +13,10 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ subject: string; style: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { subject: subjectSlug, style: styleSlug } = await params
   const [subject, artStyle] = await Promise.all([
@@ -26,7 +29,8 @@ export async function generateMetadata({
   if (prompts.length < MIN_PROMPTS_FOR_COMBO_PAGE) return {}
 
   return {
-    title: `${artStyle.name} ${subject.name}`,
+    title: comboTitle(artStyle.name, subject.name),
+    robots: filterRobots(await searchParams),
     description: `${subject.name} prompts in the ${artStyle.name} style.`,
     alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/` },
   }

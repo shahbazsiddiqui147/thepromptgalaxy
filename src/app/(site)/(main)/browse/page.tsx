@@ -1,3 +1,4 @@
+import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { getRecentPrompts, getSubjects, getTools } from '@/lib/queries'
 import { BrowseClient } from './BrowseClient'
@@ -5,6 +6,7 @@ import { BrowseClient } from './BrowseClient'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
+  ...STATIC_PAGES['/browse/'],
   robots: { index: false, follow: true },
 }
 

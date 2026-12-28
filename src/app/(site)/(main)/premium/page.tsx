@@ -1,8 +1,9 @@
+import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Premium',
+  ...STATIC_PAGES['/premium/'],
   robots: { index: false, follow: true },
 }
 

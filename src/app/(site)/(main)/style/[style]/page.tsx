@@ -1,3 +1,4 @@
+import { filterRobots } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
@@ -7,14 +8,17 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ style: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { style: styleSlug } = await params
   const artStyle = await getArtStyleBySlug(styleSlug)
   if (!artStyle) return {}
   return {
     title: artStyle.name,
+    robots: filterRobots(await searchParams),
     description: `Every prompt tagged with the ${artStyle.name} art style, across all subjects.`,
     alternates: { canonical: `https://thepromptgalaxy.com/style/${artStyle.slug}/` },
   }

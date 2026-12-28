@@ -1,3 +1,5 @@
+import { JsonLd } from '@/components/JsonLd'
+import { filterRobots, hubSchema, toolMeta } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
@@ -10,15 +12,17 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ tool: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { tool: toolSlug } = await params
   const tool = await getToolBySlug(toolSlug)
   if (!tool) return {}
   return {
-    title: tool.name,
-    description: `Every prompt tested and tagged compatible with ${tool.name}.`,
+    ...toolMeta(tool.name),
+    robots: filterRobots(await searchParams),
     alternates: { canonical: `https://thepromptgalaxy.com/tool/${tool.slug}/` },
   }
 }
@@ -117,6 +121,16 @@ export default async function ToolPage({
     : `${formatCount(visible.length)} prompts tested on ${tool.name}`
 
   return (
+    <>
+    <JsonLd
+      data={hubSchema({
+        path,
+        name: tool.name,
+        description: toolMeta(tool.name).description,
+        crumbs: [{ name: 'Tools', path: '/tool/' }, { name: tool.name, path }],
+        items: toolCards.map((card) => ({ name: card.title, path: card.href })),
+      })}
+    />
     <CatalogView
       kicker={`By tool / ${tool.name}`}
       title={tool.name}
@@ -129,6 +143,7 @@ export default async function ToolPage({
       sortNewHref={href({ sort: 'new' })}
       cards={visible}
     />
+    </>
   )
 }
 

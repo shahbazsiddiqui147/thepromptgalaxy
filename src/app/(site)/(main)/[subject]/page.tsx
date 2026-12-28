@@ -1,3 +1,5 @@
+import { JsonLd } from '@/components/JsonLd'
+import { categoryMeta, filterRobots, hubSchema } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
@@ -10,15 +12,17 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ subject: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { subject: subjectSlug } = await params
   const subject = await getSubjectBySlug(subjectSlug)
   if (!subject) return {}
   return {
-    title: subject.name,
-    description: subject.description || `Browse every ${subject.name} prompt in the library.`,
+    ...categoryMeta(subject.name, subject.description),
+    robots: filterRobots(await searchParams),
     alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/` },
   }
 }
@@ -113,6 +117,16 @@ export default async function SubjectPage({
   const showFit = Boolean(activeTool && toolFiltered.some((card) => activeTool && card.greatToolIds.includes(activeTool.id)))
 
   return (
+    <>
+    <JsonLd
+      data={hubSchema({
+        path,
+        name: subject.name,
+        description: categoryMeta(subject.name, subject.description).description,
+        crumbs: [{ name: subject.name, path }],
+        items: subjectCards.map((card) => ({ name: card.title, path: card.href })),
+      })}
+    />
     <CatalogView
       kicker={`By category / ${subject.name}`}
       title={subject.name}
@@ -126,6 +140,7 @@ export default async function SubjectPage({
       sortNewHref={href({ sort: 'new' })}
       cards={visible}
     />
+    </>
   )
 }
 

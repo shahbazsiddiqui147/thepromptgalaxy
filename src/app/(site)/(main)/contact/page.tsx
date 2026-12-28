@@ -1,10 +1,10 @@
+import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactForm } from '@/components/site/ContactForm'
 
 export const metadata: Metadata = {
-  title: 'Contact',
-  description: 'Questions about a prompt, a submission, or premium.',
+  ...STATIC_PAGES['/contact/'],
   alternates: { canonical: 'https://thepromptgalaxy.com/contact/' },
 }
 

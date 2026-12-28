@@ -1,3 +1,4 @@
+import { clampDescription, pageTitle, relFor } from '@/lib/seo'
 import { toolPickEvent } from '@/lib/analytics/events'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -32,8 +33,8 @@ export async function generateMetadata({
   if (subject.slug !== subjectSlug || artStyle.slug !== styleSlug) return {}
 
   return {
-    title: prompt.seo?.metaTitle || prompt.title,
-    description: prompt.seo?.metaDescription || prompt.quickAnswer || prompt.blurb,
+    title: pageTitle(prompt.seo?.metaTitle || prompt.title),
+    description: clampDescription(prompt.seo?.metaDescription || prompt.quickAnswer || prompt.blurb || ''),
     alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/${prompt.slug}/` },
   }
 }
@@ -88,7 +89,7 @@ export default async function PromptPage({
   const example =
     (chain ? imageOf(steps[0]?.exampleResult, prompt.title) : imageOf(prompt.exampleResults?.[0]?.image, prompt.title)) ??
     imageOf(prompt.coverImage, prompt.title)
-  const reference = imageOf(prompt.referenceImage, `${prompt.title}: original reference photo`)
+  const reference = imageOf(prompt.referenceImage, 'AI-generated sample face reference')
 
   const similar = (prompt.similarPrompts ?? []).filter(
     (item): item is Prompt => typeof item === 'object' && item !== null && item._status === 'published' && item.id !== prompt.id,
@@ -181,7 +182,7 @@ export default async function PromptPage({
               steps.length === 0 ? (
                 <p className="empty-state">This chain has no steps yet.</p>
               ) : (
-                steps.map((step, index) => (
+                [<h2 key="heading" style={{ margin: 0, fontFamily: 'var(--font-body)', lineHeight: 1.55, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: 'var(--color-accent-700)' }}>Prompt chain</h2>, ...steps.map((step, index) => (
                   <div key={`${step.label}-${index}`} style={{ background: 'var(--color-surface)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: 'var(--color-accent-700)' }}>
                       Step {index + 1} of {steps.length}
@@ -190,11 +191,11 @@ export default async function PromptPage({
                     <p style={{ margin: 0, fontSize: 14, fontFamily: 'ui-monospace, monospace', lineHeight: 1.5 }}>{step.promptText}</p>
                     {step.note && <p style={{ margin: 0, fontSize: 13, color: 'var(--color-neutral-700)' }}>{step.note}</p>}
                   </div>
-                ))
+                ))]
               )
             ) : (
               <div style={{ background: 'var(--color-surface)', padding: 16 }}>
-                <span style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: 'var(--color-accent-700)' }}>Prompt</span>
+                <h2 style={{ margin: 0, fontFamily: 'var(--font-body)', lineHeight: 1.55, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: 'var(--color-accent-700)' }}>Prompt</h2>
                 <p style={{ margin: '8px 0 0', fontSize: 14, fontFamily: 'ui-monospace, monospace', lineHeight: 1.5 }}>
                   {prompt.promptText || 'No prompt text published yet.'}
                 </p>
@@ -220,10 +221,10 @@ export default async function PromptPage({
       )}
 
       <div className="page-pad" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 28, paddingBottom: 16, borderTop: '2px solid var(--color-text)' }}>
-        <h3 style={{ margin: 0 }}>
+        <h2 style={{ margin: 0, fontSize: 25 }}>
           More {subject.name} prompts{primaryTool ? ` on ${primaryTool.name}` : ''}
-        </h3>
-        <Link href={primaryTool?.slug ? `/tool/${primaryTool.slug}/?subject=${subject.slug}` : `/${subject.slug}/`} style={{ fontSize: 14, fontWeight: 600 }}>
+        </h2>
+        <Link href={primaryTool?.slug ? `/tool/${primaryTool.slug}/?subject=${subject.slug}` : `/${subject.slug}/`} rel={relFor(primaryTool?.slug ? `/tool/${primaryTool.slug}/?subject=${subject.slug}` : `/${subject.slug}/`)} style={{ fontSize: 14, fontWeight: 600 }}>
           See all →
         </Link>
       </div>

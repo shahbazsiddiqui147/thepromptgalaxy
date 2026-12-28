@@ -63,7 +63,7 @@ export function ExampleWithReference({ example, reference }: { example: PanelIma
               aria-label="Compare before and after. The original reference is an AI-generated sample face."
               onClick={toggle}
             >
-              <Image src={reference.thumbUrl} alt="" width={reference.width} height={reference.height} sizes="120px" />
+              <Image src={reference.thumbUrl} alt={reference.alt} width={reference.width} height={reference.height} sizes="120px" />
               <span className="pip-label">Sample face</span>
             </button>
           </span>
