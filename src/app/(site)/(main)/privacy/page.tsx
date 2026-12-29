@@ -42,7 +42,7 @@ const SECTIONS = [
   {
     id: 'contact',
     title: '7. Contact',
-    body: 'Questions about this policy can be sent through the contact page.',
+    body: 'Questions about this policy can be sent through the contact page or to privacy@thepromptgalaxy.com.',
   },
 ]
 
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
               <p style={{ margin: 0 }}>
                 {section.id === 'contact' ? (
                   <>
-                    Questions about this policy can be sent through <Link href="/contact/">our contact page</Link>.
+                    Questions about this policy can be sent through <Link href="/contact/">our contact page</Link> or to privacy@thepromptgalaxy.com.
                   </>
                 ) : (
                   section.body

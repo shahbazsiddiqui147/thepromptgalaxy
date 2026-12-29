@@ -24,6 +24,10 @@ export default function ContactPage() {
       </div>
       <div style={{ padding: '56px 40px', background: 'var(--color-surface)', display: 'flex', flexDirection: 'column', gap: 28 }}>
         <div>
+          <span className="footer-label">Email</span>
+          <div style={{ fontSize: 18, fontWeight: 800, marginTop: 6 }}>hello@thepromptgalaxy.com</div>
+        </div>
+        <div>
           <span className="footer-label">Submissions</span>
           <div style={{ fontSize: 15, marginTop: 6 }}>
             Use <Link href="/submit/">Submit a prompt</Link> to send us a prompt — it goes into our review queue.
