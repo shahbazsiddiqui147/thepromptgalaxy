@@ -1,6 +1,6 @@
 # Replacing Payload CMS with a custom CMS
 
-Status: **proposal, waiting for approval.** No application code has been written and nothing live has changed.
+Status: **approved on 2026-12-29**, with every recommendation in section 10. Phase 1 is in progress; nothing live has changed.
 Branch: `feat/custom-cms`, cut from `coolify` at `73c1e40`.
 
 ## 1. What is there today
@@ -95,6 +95,8 @@ All tables also have `created_at` and `updated_at` where they do today.
 
 One SQL script, run in a single transaction: `INSERT INTO cms.… SELECT … FROM public.…`.
 
+Payload saves a draft edit only to its versions table, so a draft prompt is copied from its **latest version**, not from the main row.
+
 - It refuses to run if the `cms` tables already hold data.
 - It only reads from `public`.
 - It resets id sequences to continue after the highest copied id.
@@ -141,6 +143,8 @@ Uploads go through a route handler with its own size limit, because server actio
 Today `/contact/` and `/submit/` save and send nothing.
 
 - Protection: hidden honeypot field, minimum fill time, per-IP rate limit, length limits.
+- A submitted image must be JPG, PNG or WebP and at most 5 MB. The database enforces both limits.
+- Submissions are rate-limited per IP.
 - A submitted image is checked and re-encoded, then held **in the database** until you approve it. Only approved images go to R2, so strangers cannot publish files on your media domain.
 - Messages appear in the admin inbox. No email is sent: the site has no mail service, and the domain has no mail record yet.
 - The privacy policy gets a short section on what these forms store and for how long.
