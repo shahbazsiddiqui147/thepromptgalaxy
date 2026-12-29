@@ -5,7 +5,6 @@ import { ConsentBar } from '@/components/site/ConsentBar'
 import { TrackClicks } from '@/components/site/TrackClicks'
 import { analyticsConfig, FLOWETRA_ORIGIN, gtmSnippet } from '@/lib/analytics/config'
 import { getSiteSettings } from '@/lib/queries'
-import type { Media } from '@/payload-types'
 import './globals.css'
 
 // Every page under (site) reads the CMS (site settings, library stats) and the Docker build has no
@@ -13,9 +12,7 @@ import './globals.css'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteSettings = await getSiteSettings()
-  const favicon = typeof siteSettings.favicon === 'object' ? (siteSettings.favicon as Media | null) : null
-  const faviconUrl = favicon?.url
+  const faviconUrl = (await getSiteSettings()).favicon?.url
 
   return {
     title: {

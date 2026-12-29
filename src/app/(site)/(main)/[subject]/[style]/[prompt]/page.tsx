@@ -4,7 +4,6 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { RichText } from '@payloadcms/richtext-lexical/react'
 import { AdSlot } from '@/components/AdSlot'
 import { FaqAccordion } from '@/components/FaqAccordion'
 import { PromptCard } from '@/components/PromptCard'
@@ -12,10 +11,9 @@ import { QuickAnswer } from '@/components/QuickAnswer'
 import { SaveButton } from '@/components/SaveButton'
 import { CopyTextButton } from '@/components/site/CopyTextButton'
 import { ExampleWithReference, type PanelImage } from '@/components/site/ExampleWithReference'
-import { mediaSizeUrl } from '@/lib/mediaUrl'
 import { promptCopyText, toPromptCard } from '@/lib/promptView'
-import { getAdSettings, getPromptBySlug, getPromptsBySubject, getSavedCount } from '@/lib/queries'
-import type { ArtStyle, Media, Prompt, Subject, Tool } from '@/payload-types'
+import { getAdSettings, getPromptBySlug, getPromptsByIds, getPromptsBySubject, getSavedCount } from '@/lib/queries'
+import type { MediaRecord } from '@/lib/content/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,30 +26,28 @@ export async function generateMetadata({
   const prompt = await getPromptBySlug(promptSlug)
   if (!prompt) return {}
 
-  const subject = prompt.subject as Subject
-  const artStyle = prompt.artStyle as ArtStyle
+  const { category: subject, style: artStyle } = prompt
   if (subject.slug !== subjectSlug || artStyle.slug !== styleSlug) return {}
 
   return {
-    title: pageTitle(prompt.seo?.metaTitle || prompt.title),
-    description: clampDescription(prompt.seo?.metaDescription || prompt.quickAnswer || prompt.blurb || ''),
+    title: pageTitle(prompt.seoTitle || prompt.title),
+    description: clampDescription(prompt.seoDescription || prompt.quickAnswer || prompt.blurb),
     alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/${prompt.slug}/` },
   }
 }
 
-function imageOf(value: unknown, title: string): PanelImage | null {
-  const media = value && typeof value === 'object' ? (value as Media) : null
-  const url = mediaSizeUrl(media, 'card')
-  if (!url) return null
+function imageOf(media: MediaRecord | null | undefined, title: string): PanelImage | null {
+  if (!media) return null
+  const url = media.card?.url ?? media.url
   // The frame takes the image’s own shape, so nothing is cropped or letterboxed.
-  const sized = media?.sizes?.card?.url ? media.sizes.card : media
+  const sized = media.card ?? media
   return {
     url,
-    alt: media?.alt || title,
-    width: sized?.width || 800,
-    height: sized?.height || 1000,
-    thumbUrl: mediaSizeUrl(media, 'thumbnail') || url,
-    fullUrl: media?.url || url,
+    alt: media.alt || title,
+    width: sized.width || 800,
+    height: sized.height || 1000,
+    thumbUrl: media.thumbnail?.url ?? media.url,
+    fullUrl: media.url,
   }
 }
 
@@ -64,9 +60,7 @@ export default async function PromptPage({
   const prompt = await getPromptBySlug(promptSlug)
   if (!prompt) notFound()
 
-  const subject = prompt.subject as Subject
-  const artStyle = prompt.artStyle as ArtStyle
-  if (!subject?.slug || !artStyle?.slug) notFound()
+  const { category: subject, style: artStyle } = prompt
   // The slug is unique and permanent, so a request with the wrong category or
   // style segments means the prompt was moved: send it to its current URL
   // instead of a 404 (keeps old links and search results working).
@@ -74,38 +68,30 @@ export default async function PromptPage({
     permanentRedirect(`/${subject.slug}/${artStyle.slug}/${prompt.slug}/`)
   }
 
-  const [adSettings, savedCount, siblings] = await Promise.all([
+  const [adSettings, savedCount, siblings, chosen] = await Promise.all([
     getAdSettings(),
     getSavedCount(prompt.id),
     getPromptsBySubject(subject.id),
+    getPromptsByIds(prompt.relatedIds),
   ])
-  const adsEnabled = Boolean(adSettings.enabled)
-  const toolEntries = (prompt.tools ?? []) as { tool: Tool | number; fit: 'great' | 'good' }[]
-  const tools = toolEntries.flatMap((entry) => (typeof entry.tool === 'object' && entry.tool ? [{ ...entry.tool, fit: entry.fit }] : []))
+  const adsEnabled = adSettings.enabled
+  const { tools, steps, usesSteps: chain } = prompt
   const primaryTool = tools[0]
-  const steps = prompt.steps ?? []
-  const chain = Boolean(prompt.contentTypeUsesSteps)
   const copyText = promptCopyText(prompt)
   const example =
-    (chain ? imageOf(steps[0]?.exampleResult, prompt.title) : imageOf(prompt.exampleResults?.[0]?.image, prompt.title)) ??
-    imageOf(prompt.coverImage, prompt.title)
+    (chain ? imageOf(steps[0]?.image, prompt.title) : imageOf(prompt.examples[0]?.image, prompt.title)) ??
+    imageOf(prompt.cover, prompt.title)
   const reference = imageOf(prompt.referenceImage, 'AI-generated sample face reference')
 
-  const similar = (prompt.similarPrompts ?? []).filter(
-    (item): item is Prompt => typeof item === 'object' && item !== null && item._status === 'published' && item.id !== prompt.id,
-  )
+  // Hand-picked prompts in their chosen order, otherwise others from the same category.
+  const byId = new Map(chosen.map((item) => [item.id, item]))
+  const similar = prompt.relatedIds.flatMap((id) => (id === prompt.id ? [] : (byId.get(id) ?? [])))
   const relatedSource = similar.length > 0 ? similar : siblings.filter((item) => item.id !== prompt.id)
-  const related = relatedSource
-    .flatMap((item) => {
-      const card = toPromptCard(item, 0, 'style')
-      return card ? [card] : []
-    })
-    .slice(0, 4)
+  const related = relatedSource.slice(0, 4).map((item) => toPromptCard(item, 0, 'style'))
 
-  const verifier = prompt.verification?.verifiedBy
-  const verifierName = typeof verifier === 'object' && verifier !== null ? verifier.name : undefined
-  const verifiedOn = prompt.verification?.lastVerified
-    ? new Date(prompt.verification.lastVerified).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  const verifierName = prompt.verifiedByName
+  const verifiedOn = prompt.lastVerified
+    ? new Date(prompt.lastVerified).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
     : null
 
   return (
@@ -162,12 +148,12 @@ export default async function PromptPage({
               {savedCount.toLocaleString('en-US')} saves
             </span>
             {tools.map((tool) =>
-              tool.slug ? (
+              (
                 <Link key={tool.id} href={`/tool/${tool.slug}/`} data-track={toolPickEvent(tool.slug)} className="tag tag-outline" style={{ textDecoration: 'none' }}>
                   {tool.name}
                   {tool.fit === 'great' ? ' · great fit' : ''}
                 </Link>
-              ) : null,
+              ),
             )}
             <Link href={`/${subject.slug}/${artStyle.slug}/`} className="tag tag-neutral" style={{ textDecoration: 'none' }}>
               {artStyle.name}
@@ -236,16 +222,17 @@ export default async function PromptPage({
         )}
       </div>
 
-      {prompt.article?.heading && (
+      {prompt.articleHeading && (
         <div className="page-pad" style={{ paddingBottom: 32, maxWidth: 760 }}>
-          <h2 style={{ fontSize: 28 }}>{prompt.article.heading}</h2>
-          {prompt.article.body && <RichText data={prompt.article.body} />}
+          <h2 style={{ fontSize: 28 }}>{prompt.articleHeading}</h2>
+          {/* Written by admins only. The editor (phase 3) must sanitise it before it is stored. */}
+          {prompt.articleHtml && <div className="payload-richtext" dangerouslySetInnerHTML={{ __html: prompt.articleHtml }} />}
         </div>
       )}
 
-      {(prompt.faqs ?? []).length > 0 && (
+      {prompt.faqs.length > 0 && (
         <div className="page-pad" style={{ paddingBottom: 40 }}>
-          <FaqAccordion faqs={(prompt.faqs ?? []).map((faq) => ({ question: faq.question, answer: faq.answer }))} />
+          <FaqAccordion faqs={prompt.faqs} />
         </div>
       )}
     </>

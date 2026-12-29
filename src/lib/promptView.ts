@@ -1,5 +1,4 @@
-import type { ArtStyle, Prompt, Subject, Tool } from '@/payload-types'
-import { mediaSizeUrl } from '@/lib/mediaUrl'
+import type { PromptRecord } from '@/lib/content/types'
 
 const TONES = [300, 400, 500, 600, 700, 800] as const
 
@@ -28,66 +27,39 @@ export type PromptCardData = {
   createdAt: string
 }
 
-type ToolEntry = { tool: Tool | number; fit?: 'great' | 'good' | null }
-
-function relation<T extends { id: number }>(value: T | number | null | undefined): T | null {
-  return value && typeof value === 'object' ? value : null
-}
-
-export function promptCopyText(prompt: Prompt): string {
-  if (prompt.contentTypeUsesSteps) {
-    return (prompt.steps ?? [])
+export function promptCopyText(prompt: PromptRecord): string {
+  if (prompt.usesSteps) {
+    return prompt.steps
       .map((step) => step.promptText)
-      .filter((text): text is string => Boolean(text && text.trim()))
+      .filter((text) => text.trim())
       .join('\n\n')
   }
   return prompt.promptText?.trim() ?? ''
 }
 
-export function toPromptCard(
-  prompt: Prompt,
-  saveCount = 0,
-  eyebrow: 'subject' | 'style' = 'style',
-): PromptCardData | null {
-  const subject = relation<Subject>(prompt.subject as Subject | number)
-  const artStyle = relation<ArtStyle>(prompt.artStyle as ArtStyle | number)
-  if (!subject?.slug || !artStyle?.slug || !prompt.slug) return null
-
-  const steps = prompt.steps ?? []
-  const cover = typeof prompt.coverImage === 'object' ? prompt.coverImage : null
-  const toolIds: number[] = []
-  const greatToolIds: number[] = []
-  for (const entry of (prompt.tools ?? []) as ToolEntry[]) {
-    const tool = relation<Tool>(entry.tool)
-    const id = tool?.id ?? (typeof entry.tool === 'number' ? entry.tool : null)
-    if (id == null) continue
-    toolIds.push(id)
-    if (entry.fit === 'great') greatToolIds.push(id)
-  }
-
-  const createdAtValue = (prompt as { createdAt?: unknown }).createdAt
-
+export function toPromptCard(prompt: PromptRecord, saveCount = 0, eyebrow: 'subject' | 'style' = 'style'): PromptCardData {
+  const { category, style, cover } = prompt
   return {
     id: prompt.id,
     title: prompt.title,
-    href: `/${subject.slug}/${artStyle.slug}/${prompt.slug}/`,
-    eyebrow: eyebrow === 'subject' ? subject.name : artStyle.name,
+    href: `/${category.slug}/${style.slug}/${prompt.slug}/`,
+    eyebrow: eyebrow === 'subject' ? category.name : style.name,
     saves: saveCount,
-    chain: Boolean(prompt.contentTypeUsesSteps),
-    stepCount: steps.length,
+    chain: prompt.usesSteps,
+    stepCount: prompt.steps.length,
     tone: TONES[Math.abs(prompt.id) % TONES.length],
-    imageUrl: mediaSizeUrl(cover, 'card'),
+    imageUrl: cover ? (cover.card?.url ?? cover.url) : null,
     imageAlt: cover?.alt || prompt.title,
     copyText: promptCopyText(prompt),
-    subjectId: subject.id,
-    subjectSlug: subject.slug,
-    subjectName: subject.name,
-    styleId: artStyle.id,
-    styleSlug: artStyle.slug,
-    styleName: artStyle.name,
-    toolIds,
-    greatToolIds,
-    createdAt: typeof createdAtValue === 'string' ? createdAtValue : '',
+    subjectId: category.id,
+    subjectSlug: category.slug,
+    subjectName: category.name,
+    styleId: style.id,
+    styleSlug: style.slug,
+    styleName: style.name,
+    toolIds: prompt.tools.map((tool) => tool.id),
+    greatToolIds: prompt.tools.filter((tool) => tool.fit === 'great').map((tool) => tool.id),
+    createdAt: prompt.createdAt,
   }
 }
 

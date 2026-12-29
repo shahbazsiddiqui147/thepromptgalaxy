@@ -3,8 +3,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getCurrentCustomer } from '@/lib/customerAuth'
 import { getPromptsByIds } from '@/lib/queries'
-import { extractSavedPromptIds } from '@/lib/savedPrompts'
+import { savedPromptIds } from '@/lib/accounts'
 import { PromptCard } from '@/components/PromptCard'
+import { toPromptCard } from '@/lib/promptView'
 
 export const metadata: Metadata = {
   title: 'My Collection',
@@ -15,7 +16,7 @@ export default async function CollectionPage() {
   const customer = await getCurrentCustomer()
   if (!customer) redirect('/login')
 
-  const savedIds = extractSavedPromptIds(customer.savedPrompts)
+  const savedIds = await savedPromptIds(customer.id)
   const fetchedPrompts = await getPromptsByIds(savedIds)
   const promptsById = new Map(fetchedPrompts.map((prompt) => [prompt.id, prompt]))
   const prompts = [...savedIds]
@@ -35,7 +36,7 @@ export default async function CollectionPage() {
       ) : (
         <div className="card-grid">
           {prompts.map((prompt) => (
-            <PromptCard key={prompt.id} prompt={prompt} />
+            <PromptCard key={prompt.id} card={toPromptCard(prompt)} />
           ))}
         </div>
       )}

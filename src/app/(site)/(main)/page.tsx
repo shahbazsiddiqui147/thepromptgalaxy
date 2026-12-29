@@ -36,10 +36,7 @@ export default async function HomePage() {
     getAdSettings(),
   ])
 
-  const cards = prompts.flatMap((prompt) => {
-    const card = toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'subject')
-    return card ? [card] : []
-  })
+  const cards = prompts.map((prompt) => toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'subject'))
 
   const subjectCounts = new Map(subjects.map((subject) => [subject.id, 0]))
   const toolCounts = new Map(tools.map((tool) => [tool.id, 0]))
@@ -81,13 +78,13 @@ export default async function HomePage() {
         totalPrompts={cards.length}
         subjects={subjects.map((subject) => ({
           id: subject.id,
-          slug: subject.slug ?? '',
+          slug: subject.slug,
           name: subject.name,
           count: subjectCounts.get(subject.id) ?? 0,
         }))}
         tools={tools.map((tool) => ({
           id: tool.id,
-          slug: tool.slug ?? '',
+          slug: tool.slug,
           name: tool.name,
           count: toolCounts.get(tool.id) ?? 0,
         }))}

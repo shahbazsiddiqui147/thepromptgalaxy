@@ -1,6 +1,7 @@
 import { PromptCard } from './PromptCard'
+import { toPromptCard } from '@/lib/promptView'
 import { JsonLd } from './JsonLd'
-import type { Prompt, Subject, ArtStyle } from '@/payload-types'
+import type { PromptRecord } from '@/lib/content/types'
 
 type Crumb = { label: string; href: string }
 
@@ -13,7 +14,7 @@ export function ArchiveListing({
 }: {
   title: string
   intro: string
-  prompts: Prompt[]
+  prompts: PromptRecord[]
   crumbs: Crumb[]
   canonicalUrl: string
 }) {
@@ -24,16 +25,12 @@ export function ArchiveListing({
     url: canonicalUrl,
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: prompts.map((prompt, index) => {
-        const promptSubject = prompt.subject as Subject
-        const promptArtStyle = prompt.artStyle as ArtStyle
-        return {
-          '@type': 'ListItem',
-          position: index + 1,
-          url: `https://thepromptgalaxy.com/${promptSubject.slug}/${promptArtStyle.slug}/${prompt.slug}/`,
-          name: prompt.title,
-        }
-      }),
+      itemListElement: prompts.map((prompt, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `https://thepromptgalaxy.com/${prompt.category.slug}/${prompt.style.slug}/${prompt.slug}/`,
+        name: prompt.title,
+      })),
     },
   }
 
@@ -55,7 +52,7 @@ export function ArchiveListing({
       </h2>
       <div className="card-grid">
         {prompts.map((prompt) => (
-          <PromptCard key={prompt.id} prompt={prompt} />
+          <PromptCard key={prompt.id} card={toPromptCard(prompt)} />
         ))}
         {prompts.length === 0 && <p className="empty-state">No prompts here yet.</p>}
       </div>

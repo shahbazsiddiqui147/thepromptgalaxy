@@ -6,7 +6,7 @@ import { CatalogView } from '@/components/site/CatalogView'
 import { catalogHref } from '@/lib/catalog'
 import { countPublishedPrompts, getPublishedPrompts, getSaveCountMap, getSubjects, getToolBySlug } from '@/lib/queries'
 import { sortPromptCards, toPromptCard } from '@/lib/promptView'
-import type { Subject } from '@/payload-types'
+import type { CategoryRecord } from '@/lib/content/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,19 +40,16 @@ export default async function ToolPage({
 }) {
   const [{ tool: toolSlug }, query] = await Promise.all([params, searchParams])
   const tool = await getToolBySlug(toolSlug)
-  if (!tool?.slug) notFound()
+  if (!tool) notFound()
 
   const [prompts, subjects, saveCounts] = await Promise.all([getPublishedPrompts(), getSubjects(), getSaveCountMap()])
-  const allCards = prompts.flatMap((prompt) => {
-    const card = toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'style')
-    return card ? [card] : []
-  })
+  const allCards = prompts.map((prompt) => toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'style'))
   const toolCards = allCards.filter((card) => card.toolIds.includes(tool.id))
   const sort = query.sort === 'new' ? 'new' : 'saved'
   const activeSubject = subjects.find((subject) => subject.slug === query.subject) ?? null
   const path = `/tool/${tool.slug}/`
 
-  const countForSubject = (subject: Subject) => toolCards.filter((card) => card.subjectId === subject.id).length
+  const countForSubject = (subject: CategoryRecord) => toolCards.filter((card) => card.subjectId === subject.id).length
   const rankedSubjects = [...subjects].sort((a, b) => countForSubject(b) - countForSubject(a))
   const visibleSubjects = rankedSubjects.filter((subject) => countForSubject(subject) > 0 || subject.id === activeSubject?.id)
   const hiddenSubjects = subjects.length - visibleSubjects.length
@@ -81,19 +78,13 @@ export default async function ToolPage({
       count: formatCount(toolCards.length),
       current: !activeSubject,
     },
-    ...visibleSubjects.flatMap((subject) =>
-      subject.slug
-        ? [
-            {
-              key: subject.slug,
-              href: href({ subject: subject.slug, style: null }),
-              label: subject.name,
-              count: formatCount(countForSubject(subject)),
-              current: subject.id === activeSubject?.id,
-            },
-          ]
-        : [],
-    ),
+    ...visibleSubjects.map((subject) => ({
+      key: subject.slug,
+      href: href({ subject: subject.slug, style: null }),
+      label: subject.name,
+      count: formatCount(countForSubject(subject)),
+      current: subject.id === activeSubject?.id,
+    })),
   ]
   if (hiddenSubjects > 0) {
     tabs.push({ key: 'more', href: '/#categories', label: `+ ${hiddenSubjects} more`, count: '', current: false })
@@ -106,8 +97,8 @@ export default async function ToolPage({
     current: activeStyle === slug,
   }))
 
-  const topSubject = rankedSubjects.find((subject) => countForSubject(subject) > 0 && subject.slug) ?? null
-  const mirror = topSubject?.slug
+  const topSubject = rankedSubjects.find((subject) => countForSubject(subject) > 0) ?? null
+  const mirror = topSubject
     ? {
         href: `/${topSubject.slug}/?tool=${encodeURIComponent(tool.slug)}`,
         title: `${topSubject.name}: ${formatCount(allCards.filter((card) => card.subjectId === topSubject.id).length)} prompts →`,

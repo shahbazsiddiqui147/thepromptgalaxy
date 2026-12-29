@@ -2,34 +2,30 @@
 
 import { useState, useMemo } from 'react'
 import { PromptCard } from '@/components/PromptCard'
-import type { Prompt, Subject, Tool } from '@/payload-types'
+import type { PromptCardData } from '@/lib/promptView'
+
+type Option = { id: number; name: string; slug: string }
 
 export function BrowseClient({
-  prompts,
+  cards,
   subjects,
   tools,
 }: {
-  prompts: Prompt[]
-  subjects: Subject[]
-  tools: Tool[]
+  cards: PromptCardData[]
+  subjects: Option[]
+  tools: Option[]
 }) {
   const [activeSubject, setActiveSubject] = useState<string>('All')
   const [activeTools, setActiveTools] = useState<Set<string>>(new Set())
 
   const filtered = useMemo(() => {
-    return prompts.filter((p) => {
-      const subject = p.subject as Subject
-      const promptTools = p.tools as { tool: Tool | number; fit: string }[]
-      const subjectMatch = activeSubject === 'All' || (subject.slug ?? '') === activeSubject
-      const toolMatch =
-        activeTools.size === 0 ||
-        promptTools.some((t) => {
-          const slug = typeof t.tool === 'object' ? t.tool?.slug : undefined
-          return activeTools.has(slug ?? '')
-        })
+    const chosen = new Set(tools.filter((tool) => activeTools.has(tool.slug)).map((tool) => tool.id))
+    return cards.filter((card) => {
+      const subjectMatch = activeSubject === 'All' || card.subjectSlug === activeSubject
+      const toolMatch = chosen.size === 0 || card.toolIds.some((id) => chosen.has(id))
       return subjectMatch && toolMatch
     })
-  }, [prompts, activeSubject, activeTools])
+  }, [cards, tools, activeSubject, activeTools])
 
   const toggleTool = (slug: string) => {
     setActiveTools((prev) => {
@@ -61,13 +57,13 @@ export function BrowseClient({
         {subjects.map((s) => (
           <button
             key={s.id}
-            onClick={() => setActiveSubject(s.slug ?? '')}
-            aria-pressed={activeSubject === (s.slug ?? '')}
+            onClick={() => setActiveSubject(s.slug)}
+            aria-pressed={activeSubject === (s.slug)}
             style={{
               padding: '8px 16px',
-              border: `1px solid ${activeSubject === (s.slug ?? '') ? 'var(--color-accent)' : 'var(--color-divider)'}`,
-              background: activeSubject === (s.slug ?? '') ? 'var(--color-accent)' : 'transparent',
-              color: activeSubject === (s.slug ?? '') ? 'var(--color-bg)' : 'var(--color-text)',
+              border: `1px solid ${activeSubject === (s.slug) ? 'var(--color-accent)' : 'var(--color-divider)'}`,
+              background: activeSubject === (s.slug) ? 'var(--color-accent)' : 'transparent',
+              color: activeSubject === (s.slug) ? 'var(--color-bg)' : 'var(--color-text)',
               cursor: 'pointer',
             }}
           >
@@ -80,13 +76,13 @@ export function BrowseClient({
         {tools.map((t) => (
           <button
             key={t.id}
-            onClick={() => toggleTool(t.slug ?? '')}
-            aria-pressed={activeTools.has(t.slug ?? '')}
+            onClick={() => toggleTool(t.slug)}
+            aria-pressed={activeTools.has(t.slug)}
             style={{
               padding: '7px 14px',
-              border: `1px solid ${activeTools.has(t.slug ?? '') ? 'var(--color-accent)' : 'var(--color-divider)'}`,
-              background: activeTools.has(t.slug ?? '') ? 'var(--color-accent-100)' : 'transparent',
-              color: activeTools.has(t.slug ?? '') ? 'var(--color-accent-800)' : 'var(--color-neutral-700)',
+              border: `1px solid ${activeTools.has(t.slug) ? 'var(--color-accent)' : 'var(--color-divider)'}`,
+              background: activeTools.has(t.slug) ? 'var(--color-accent-100)' : 'transparent',
+              color: activeTools.has(t.slug) ? 'var(--color-accent-800)' : 'var(--color-neutral-700)',
               cursor: 'pointer',
             }}
           >
@@ -96,8 +92,8 @@ export function BrowseClient({
       </div>
 
       <div className="card-grid">
-        {filtered.map((p) => (
-          <PromptCard key={p.id} prompt={p} />
+        {filtered.map((card) => (
+          <PromptCard key={card.id} card={card} />
         ))}
         {filtered.length === 0 && <p className="empty-state">No prompts match these filters.</p>}
       </div>

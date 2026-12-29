@@ -26,7 +26,7 @@ export const promptsQuery = ratingQuery.extend({
 export type PromptsQuery = z.infer<typeof promptsQuery>
 export type MaxRating = z.infer<typeof ratingQuery>['maxRating']
 
-export function allowedRatings(maxRating: MaxRating): string[] {
+export function allowedRatings(maxRating: MaxRating): ('general' | 'teen')[] {
   return maxRating === 'teen' ? ['general', 'teen'] : ['general']
 }
 

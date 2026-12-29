@@ -1,6 +1,7 @@
 import { STATIC_PAGES } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { getRecentPrompts, getSubjects, getTools } from '@/lib/queries'
+import { toPromptCard } from '@/lib/promptView'
 import { BrowseClient } from './BrowseClient'
 
 export const dynamic = 'force-dynamic'
@@ -17,5 +18,7 @@ export default async function BrowsePage() {
     getTools(),
   ])
 
-  return <BrowseClient prompts={prompts} subjects={subjects} tools={tools} />
+  const option = ({ id, name, slug }: { id: number; name: string; slug: string }) => ({ id, name, slug })
+
+  return <BrowseClient cards={prompts.map((prompt) => toPromptCard(prompt))} subjects={subjects.map(option)} tools={tools.map(option)} />
 }

@@ -1,6 +1,6 @@
 // Builds the OpenAPI document from the zod schemas. The app repo generates its
-// types from this. Keep it free of Payload imports so the contract test can run
-// without a database.
+// types from this. Keep it free of database imports so the contract test can run
+// without one.
 import { z } from 'zod'
 import { SITE_URL } from '@/lib/siteIndex'
 import { promptsQuery, ratingQuery } from './query'

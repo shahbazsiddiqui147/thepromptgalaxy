@@ -1,93 +1,61 @@
-// Payload documents -> v1 response shapes. Pure functions, no database access.
+// Content records -> v1 response shapes. Pure functions, no database access.
 // Only fields listed here ever leave the server.
+import type { MediaRecord, PromptRecord } from '@/lib/content/types'
 import { SITE_URL } from '@/lib/siteIndex'
-import { mediaUrl } from '@/lib/storage'
-import type { ArtStyle, ContentType, Media, Prompt, Subject, Tool } from '@/payload-types'
 import type { Image, PromptDetail, PromptSummary, Ref } from './schemas'
 
-type Rel<T> = number | T | null | undefined
-
-function populated<T extends object>(value: Rel<T>): T | null {
-  return value && typeof value === 'object' ? value : null
-}
-
-export function toImage(value: Rel<Media>, fallbackAlt: string): Image | null {
-  const media = populated<Media>(value)
-  if (!media?.filename) return null
-  const variant = (size: 'thumbnail' | 'card') => {
-    const entry = media.sizes?.[size]
-    if (!entry?.filename) return null
-    return { url: mediaUrl(entry.filename), width: entry.width ?? null, height: entry.height ?? null }
-  }
+export function toImage(media: MediaRecord | null, fallbackAlt: string): Image | null {
+  if (!media) return null
   return {
-    url: mediaUrl(media.filename),
-    width: media.width ?? null,
-    height: media.height ?? null,
+    url: media.url,
+    width: media.width,
+    height: media.height,
     alt: media.alt || fallbackAlt,
-    thumbnail: variant('thumbnail'),
-    card: variant('card'),
+    thumbnail: media.thumbnail,
+    card: media.card,
   }
 }
 
-export function toRef(value: Rel<Subject | ArtStyle | Tool | ContentType>): Ref | null {
-  const doc = populated<Subject | ArtStyle | Tool | ContentType>(value)
-  return doc?.slug ? { id: doc.id, slug: doc.slug, name: doc.name } : null
-}
+const toRef = ({ id, slug, name }: Ref): Ref => ({ id, slug, name })
 
-/** Returns null for a record the contract cannot represent (missing required data). */
-export function toSummary(prompt: Prompt): PromptSummary | null {
-  const category = toRef(prompt.subject as Rel<Subject>)
-  const style = toRef(prompt.artStyle as Rel<ArtStyle>)
-  const contentTypeDoc = populated<ContentType>(prompt.contentType as Rel<ContentType>)
-  const contentType = toRef(contentTypeDoc)
-  if (!prompt.slug || !prompt.publishedAt || !category || !style || !contentTypeDoc || !contentType) return null
-
-  const tools = (prompt.tools ?? []).flatMap((entry) => {
-    const tool = toRef(entry.tool as Rel<Tool>)
-    return tool ? [{ ...tool, fit: entry.fit }] : []
-  })
-
+export function toSummary(prompt: PromptRecord): PromptSummary {
   return {
     id: prompt.id,
     title: prompt.title,
-    blurb: prompt.blurb ?? '',
-    category,
-    style,
-    tools,
-    contentType: { ...contentType, usesSteps: Boolean(contentTypeDoc.usesSteps) },
+    blurb: prompt.blurb,
+    category: toRef(prompt.category),
+    style: toRef(prompt.style),
+    tools: prompt.tools.map((tool) => ({ ...toRef(tool), fit: tool.fit })),
+    contentType: { ...toRef(prompt.contentType), usesSteps: prompt.usesSteps },
     contentRating: prompt.contentRating,
-    referenceRequired: Boolean(prompt.referenceRequired),
-    cover: toImage(prompt.coverImage as Rel<Media>, prompt.title),
-    referenceImage: toImage(prompt.referenceImage as Rel<Media>, `${prompt.title}: original reference photo`),
-    publishedAt: new Date(prompt.publishedAt).toISOString(),
-    webUrl: `${SITE_URL}/${category.slug}/${style.slug}/${prompt.slug}/`,
+    referenceRequired: prompt.referenceRequired,
+    cover: toImage(prompt.cover, prompt.title),
+    referenceImage: toImage(prompt.referenceImage, `${prompt.title}: original reference photo`),
+    publishedAt: prompt.publishedAt,
+    webUrl: `${SITE_URL}/${prompt.category.slug}/${prompt.style.slug}/${prompt.slug}/`,
   }
 }
 
-export function toDetail(prompt: Prompt): PromptDetail | null {
-  const summary = toSummary(prompt)
-  if (!summary) return null
-  const usesSteps = Boolean(prompt.contentTypeUsesSteps)
-
+export function toDetail(prompt: PromptRecord): PromptDetail {
   return {
-    ...summary,
+    ...toSummary(prompt),
     referenceNote: prompt.referenceRequired ? prompt.referenceNote || null : null,
-    promptText: usesSteps ? null : prompt.promptText || null,
-    steps: usesSteps
-      ? (prompt.steps ?? []).map((step) => ({
+    promptText: prompt.usesSteps ? null : prompt.promptText || null,
+    steps: prompt.usesSteps
+      ? prompt.steps.map((step) => ({
           label: step.label,
           note: step.note,
           promptText: step.promptText,
-          image: toImage(step.exampleResult as Rel<Media>, `${prompt.title}: ${step.label}`),
+          image: toImage(step.image, `${prompt.title}: ${step.label}`),
         }))
       : [],
-    examples: usesSteps
+    examples: prompt.usesSteps
       ? []
-      : (prompt.exampleResults ?? []).flatMap((entry) => {
-          const result = toImage(entry.image as Rel<Media>, prompt.title)
+      : prompt.examples.flatMap((entry) => {
+          const result = toImage(entry.image, prompt.title)
           return result ? [{ image: result, note: entry.note || null }] : []
         }),
     quickAnswer: prompt.quickAnswer || null,
-    faqs: (prompt.faqs ?? []).map((faq) => ({ question: faq.question, answer: faq.answer })),
+    faqs: prompt.faqs.map((faq) => ({ question: faq.question, answer: faq.answer })),
   }
 }

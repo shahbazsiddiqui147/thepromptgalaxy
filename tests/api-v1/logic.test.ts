@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { ApiError, clientKey, rateLimit, respond } from '@/lib/api/v1/http'
 import { toDetail, toSummary } from '@/lib/api/v1/mappers'
+import { toMedia } from '@/lib/content/records'
+import type { PromptRecord } from '@/lib/content/types'
 import { r2Config } from '@/lib/storage'
 import { decodeCursor, encodeCursor, parseQuery, promptsQuery } from '@/lib/api/v1/query'
 import { promptDetail } from '@/lib/api/v1/schemas'
-import type { Prompt } from '@/payload-types'
 
 afterEach(() => {
   delete process.env.MEDIA_BASE_URL
@@ -13,36 +14,45 @@ afterEach(() => {
   delete process.env.TRUST_CF_CONNECTING_IP
 })
 
-const storedUrl = 'https://stored.invalid/shot.webp'
-const media = {
-  id: 9, alt: '', filename: 'my shot.webp', url: storedUrl, width: 2000, height: 1500,
-  sizes: { card: { filename: 'my shot-800.webp', url: storedUrl, width: 800, height: 600 }, thumbnail: { filename: null } },
+const stored = {
+  id: 9, alt: '', filename: 'my shot.webp', mimeType: 'image/webp', filesize: 1, width: 2000, height: 1500,
+  thumbFilename: null, thumbFilesize: null, thumbWidth: null, thumbHeight: null,
+  cardFilename: 'my shot-800.webp', cardFilesize: 1, cardWidth: 800, cardHeight: 600,
+  createdAt: new Date(), updatedAt: new Date(),
 }
-const prompt = {
-  id: 7, title: 'Golden Hour', slug: 'golden-hour', blurb: 'b', contentRating: 'general',
-  publishedAt: '2026-12-01T10:00:00.000Z', _status: 'published',
-  subject: { id: 1, slug: 'portrait', name: 'Portrait' },
-  artStyle: { id: 2, slug: 'realistic', name: 'Realistic' },
-  contentType: { id: 3, slug: 'single', name: 'Single', usesSteps: false },
-  tools: [{ tool: { id: 4, slug: 'chatgpt', name: 'ChatGPT' }, fit: 'great' }, { tool: 99, fit: 'good' }],
-  coverImage: media, promptText: 'do it', steps: [], exampleResults: [{ image: media, note: 'v1' }, { image: 12 }],
-  faqs: [{ question: 'q', answer: 'a', id: 'x' }], seo: { metaTitle: 'secret' },
-  verification: { verifiedBy: { id: 1, email: 'admin@example.test' } },
-} as unknown as Prompt
+
+/** Built when called, because image addresses depend on MEDIA_BASE_URL. */
+function record(changes: Partial<PromptRecord> = {}): PromptRecord {
+  const media = toMedia(stored)!
+  const at = '2026-12-01T10:00:00.000Z'
+  return {
+    id: 7, title: 'Golden Hour', slug: 'golden-hour', blurb: 'b', contentRating: 'general', publishedAt: at,
+    category: { id: 1, slug: 'portrait', name: 'Portrait', description: null, colorHex: null, sortOrder: 1, updatedAt: at },
+    style: { id: 2, slug: 'realistic', name: 'Realistic', colorHex: null, sortOrder: 1, updatedAt: at },
+    contentType: { id: 3, slug: 'single', name: 'Single', usesSteps: false },
+    usesSteps: false,
+    tools: [{ id: 4, slug: 'chatgpt', name: 'ChatGPT', vendor: null, sortOrder: 1, supportsReferenceImage: true, active: true, updatedAt: at, fit: 'great' }],
+    cover: media, referenceRequired: false, referenceNote: null, referenceImage: null, promptText: 'do it',
+    steps: [], examples: [{ image: media, note: 'v1' }, { image: null, note: null }],
+    faqs: [{ question: 'q', answer: 'a' }], relatedIds: [], quickAnswer: null, articleHeading: null, articleHtml: null,
+    seoTitle: 'secret', seoDescription: 'secret', verifiedByName: 'secret', lastVerified: null, createdAt: at, updatedAt: at,
+    ...changes,
+  }
+}
 
 test('detail matches the schema exactly and leaks nothing else', () => {
-  const detail = toDetail(prompt)!
+  const detail = toDetail(record())
   assert.deepEqual(promptDetail.strict().parse(detail), detail)
-  assert.doesNotMatch(JSON.stringify(detail), /secret|example\.test|stored\.invalid/)
+  assert.doesNotMatch(JSON.stringify(detail), /secret/)
   assert.equal(detail.tools.length, 1)
   assert.equal(detail.examples.length, 1)
   assert.equal(detail.webUrl, 'https://thepromptgalaxy.com/portrait/realistic/golden-hour/')
 })
 
 test('image URLs are on our own domain, with or without MEDIA_BASE_URL', () => {
-  assert.equal(toSummary(prompt)!.cover!.url, 'https://thepromptgalaxy.com/api/media/file/my%20shot.webp')
+  assert.equal(toSummary(record()).cover!.url, 'https://thepromptgalaxy.com/api/media/file/my%20shot.webp')
   process.env.MEDIA_BASE_URL = 'https://media.thepromptgalaxy.com/'
-  const cover = toSummary(prompt)!.cover!
+  const cover = toSummary(record()).cover!
   assert.equal(cover.url, 'https://media.thepromptgalaxy.com/my%20shot.webp')
   assert.equal(cover.card!.url, 'https://media.thepromptgalaxy.com/my%20shot-800.webp')
   assert.equal(cover.thumbnail, null)
@@ -50,16 +60,11 @@ test('image URLs are on our own domain, with or without MEDIA_BASE_URL', () => {
 })
 
 test('a chain prompt returns steps instead of prompt text', () => {
-  const chain = { ...prompt, contentTypeUsesSteps: true, steps: [{ label: 'Base', note: 'n', promptText: 'p' }] } as Prompt
-  const detail = toDetail(chain)!
+  const chain = record({ usesSteps: true, steps: [{ label: 'Base', note: 'n', promptText: 'p', image: null }] })
+  const detail = toDetail(chain)
   assert.equal(detail.promptText, null)
   assert.equal(detail.steps[0].label, 'Base')
   assert.deepEqual(detail.examples, [])
-})
-
-test('a record missing required data is dropped', () => {
-  assert.equal(toSummary({ ...prompt, artStyle: 2 } as Prompt), null)
-  assert.equal(toSummary({ ...prompt, publishedAt: null } as Prompt), null)
 })
 
 test('query parsing: defaults, limits and no access to mature content', () => {
@@ -123,11 +128,10 @@ test('R2 is all or nothing', () => {
 })
 
 test('the reference image is exposed like any other image, and is null when unset', () => {
-  assert.equal(toSummary(prompt)!.referenceImage, null)
-  assert.equal(toSummary({ ...prompt, referenceImage: 12 } as Prompt)!.referenceImage, null)
+  assert.equal(toSummary(record()).referenceImage, null)
   process.env.MEDIA_BASE_URL = 'https://media.thepromptgalaxy.com'
-  const withRef = { ...prompt, referenceImage: media } as unknown as Prompt
-  for (const out of [toSummary(withRef)!, toDetail(withRef)!]) {
+  const withRef = record({ referenceImage: toMedia(stored) })
+  for (const out of [toSummary(withRef), toDetail(withRef)]) {
     assert.equal(out.referenceImage!.url, 'https://media.thepromptgalaxy.com/my%20shot.webp')
     assert.equal(out.referenceImage!.width, 2000)
     assert.equal(out.referenceImage!.height, 1500)

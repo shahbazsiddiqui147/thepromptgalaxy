@@ -22,9 +22,9 @@ export default async function SubmitPage() {
       <p style={{ margin: '0 0 32px', fontSize: 15 }}>Every prompt is reviewed and needs a real example output before it&apos;s published.</p>
       <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>Your prompt</h2>
       <SubmitForm
-        subjects={subjects.flatMap((subject) => (subject.slug ? [{ id: subject.id, name: subject.name, slug: subject.slug }] : []))}
-        tools={tools.flatMap((tool) => (tool.slug ? [{ id: tool.id, name: tool.name, slug: tool.slug }] : []))}
-        styles={styles.flatMap((style) => (style.slug ? [{ id: style.id, name: style.name, slug: style.slug }] : []))}
+        subjects={subjects.map(({ id, name, slug }) => ({ id, name, slug }))}
+        tools={tools.map(({ id, name, slug }) => ({ id, name, slug }))}
+        styles={styles.map(({ id, name, slug }) => ({ id, name, slug }))}
       />
     </div>
   )

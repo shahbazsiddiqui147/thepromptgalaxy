@@ -33,10 +33,7 @@ export default async function SearchPage({
   const term = (Array.isArray(query.q) ? query.q[0] : query.q)?.trim() ?? ''
   const sort = query.sort === 'new' ? 'new' : 'saved'
   const [prompts, saveCounts] = await Promise.all([term ? searchPrompts(term) : Promise.resolve([]), getSaveCountMap()])
-  const cards = prompts.flatMap((prompt) => {
-    const card = toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'subject')
-    return card ? [card] : []
-  })
+  const cards = prompts.map((prompt) => toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'subject'))
 
   const subjectCounts = new Map<string, { name: string; count: number }>()
   for (const card of cards) {
@@ -48,15 +45,13 @@ export default async function SearchPage({
   const toolCounts = new Map<string, { id: number; name: string; count: number }>()
   for (const card of cards) {
     const prompt = prompts.find((item) => item.id === card.id)
-    const entries = (prompt?.tools ?? []) as { tool?: { id?: number; name?: string; slug?: string | null } | number }[]
     const seen = new Set<string>()
-    for (const entry of entries) {
-      if (!entry.tool || typeof entry.tool === 'number' || !entry.tool.slug || entry.tool.id == null) continue
-      if (seen.has(entry.tool.slug)) continue
-      seen.add(entry.tool.slug)
-      const current = toolCounts.get(entry.tool.slug) ?? { id: entry.tool.id, name: entry.tool.name ?? entry.tool.slug, count: 0 }
+    for (const tool of prompt?.tools ?? []) {
+      if (seen.has(tool.slug)) continue
+      seen.add(tool.slug)
+      const current = toolCounts.get(tool.slug) ?? { id: tool.id, name: tool.name, count: 0 }
       current.count += 1
-      toolCounts.set(entry.tool.slug, current)
+      toolCounts.set(tool.slug, current)
     }
   }
 

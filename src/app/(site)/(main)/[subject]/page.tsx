@@ -6,7 +6,7 @@ import { CatalogView } from '@/components/site/CatalogView'
 import { catalogHref } from '@/lib/catalog'
 import { countPublishedPrompts, getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getTools } from '@/lib/queries'
 import { sortPromptCards, toPromptCard, type PromptCardData } from '@/lib/promptView'
-import type { Tool } from '@/payload-types'
+import type { ToolRecord } from '@/lib/content/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,19 +40,16 @@ export default async function SubjectPage({
 }) {
   const [{ subject: subjectSlug }, query] = await Promise.all([params, searchParams])
   const subject = await getSubjectBySlug(subjectSlug)
-  if (!subject?.slug) notFound()
+  if (!subject) notFound()
 
   const [prompts, tools, saveCounts] = await Promise.all([getPublishedPrompts(), getTools(), getSaveCountMap()])
-  const allCards = prompts.flatMap((prompt) => {
-    const card = toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'style')
-    return card ? [card] : []
-  })
+  const allCards = prompts.map((prompt) => toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'style'))
   const subjectCards = allCards.filter((card) => card.subjectId === subject.id)
   const sort = query.sort === 'new' ? 'new' : 'saved'
   const activeTool = tools.find((tool) => tool.slug === query.tool) ?? null
   const path = `/${subject.slug}/`
 
-  const countForTool = (tool: Tool) => subjectCards.filter((card) => card.toolIds.includes(tool.id)).length
+  const countForTool = (tool: ToolRecord) => subjectCards.filter((card) => card.toolIds.includes(tool.id)).length
   const rankedTools = [...tools].sort((a, b) => countForTool(b) - countForTool(a))
   const visibleTools = rankedTools.filter((tool) => countForTool(tool) > 0 || tool.id === activeTool?.id)
   const hiddenTools = tools.length - visibleTools.length
@@ -82,7 +79,7 @@ export default async function SubjectPage({
       current: !activeTool,
     },
     ...visibleTools.map((tool) => ({
-      key: tool.slug ?? String(tool.id),
+      key: tool.slug,
       href: href({ tool: tool.slug, style: null }),
       label: tool.name,
       count: formatCount(countForTool(tool)),
@@ -144,7 +141,7 @@ export default async function SubjectPage({
   )
 }
 
-function mirrorBody(cards: PromptCardData[], tool: Tool, subjectName: string, subjectId: number) {
+function mirrorBody(cards: PromptCardData[], tool: ToolRecord, subjectName: string, subjectId: number) {
   const counts = new Map<number, number>()
   for (const card of cards) {
     if (!card.toolIds.includes(tool.id)) continue

@@ -22,6 +22,7 @@
     "cms:migrate": "node --import tsx scripts/cms/migrate.ts",
     "cms:copy": "node --import tsx scripts/cms/copy.ts",
     "cms:verify": "node --import tsx scripts/cms/verify.ts",
+    "cms:compare": "node --import tsx scripts/cms/compare.ts",
     "test:db": "node --import tsx --test --test-concurrency=1 \"tests/cms/*.test.ts\""
   },
   "dependencies": {

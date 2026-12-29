@@ -3,8 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
-import { formatSaves, toPromptCard, type PromptCardData } from '@/lib/promptView'
-import type { Prompt } from '@/payload-types'
+import { formatSaves, type PromptCardData } from '@/lib/promptView'
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -36,21 +35,7 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-export function PromptCard({
-  prompt,
-  saveCount,
-  card,
-  eyebrow,
-}: {
-  prompt?: Prompt
-  saveCount?: number
-  card?: PromptCardData
-  /** Homepage cards label the subject; listings label the art style. */
-  eyebrow?: 'subject' | 'style'
-}) {
-  const model = card ?? (prompt ? toPromptCard(prompt, saveCount ?? 0, eyebrow ?? 'style') : null)
-  if (!model) return null
-
+export function PromptCard({ card: model }: { card: PromptCardData }) {
   const tone = model.tone
   const captionColor = tone >= 600 ? 'var(--color-neutral-200)' : 'var(--color-neutral-800)'
 
