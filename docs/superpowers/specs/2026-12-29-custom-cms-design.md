@@ -1,6 +1,6 @@
 # Replacing Payload CMS with a custom CMS
 
-Status: **approved on 2026-12-29**, with every recommendation in section 10. Phases 1 to 3 are done on `feat/custom-cms`; nothing live has changed.
+Status: **approved on 2026-12-29**, with every recommendation in section 10. Phases 1 to 4 are done on `feat/custom-cms`; nothing live has changed.
 Branch: `feat/custom-cms`, cut from `coolify` at `73c1e40`.
 
 ## 1. What is there today

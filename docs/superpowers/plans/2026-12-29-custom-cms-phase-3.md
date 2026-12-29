@@ -7,7 +7,7 @@ on the `cms` tables. Nothing is deployed.
 
 ## Added by the owner at approval (2026-12-29)
 
-- Both admin accounts carry over; thepromptgalaxy@gmail.com is the main login.
+- Both admin accounts carry over; the newer one is the main login.
 - Failed sign-ins are rate-limited and the account locks briefly (no reset emails). A safe
   command-line password reset that works on the server.
 - Uploads go to the same R2 bucket (`tpg-media`, `media.thepromptgalaxy.com`) with the same sizes and

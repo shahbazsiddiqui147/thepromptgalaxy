@@ -19,7 +19,7 @@ export default async function SubmitPage() {
       <JsonLd data={pageSchema('WebPage', '/submit/')} />
       <span className="kicker">Submit a prompt</span>
       <h1 style={{ fontSize: 48, letterSpacing: '-0.03em', margin: '10px 0 8px' }}>Share a prompt you&apos;ve tested.</h1>
-      <p style={{ margin: '0 0 32px', fontSize: 15 }}>Every prompt is reviewed and needs a real example output before it&apos;s published.</p>
+      <p style={{ margin: '0 0 32px', fontSize: 15 }}>Send us a prompt you&apos;ve tested, with an example of what it made. We choose what to publish, so not every one will appear.</p>
       <h2 style={{ fontSize: 17, letterSpacing: 'normal', margin: '0 0 12px' }}>Your prompt</h2>
       <SubmitForm
         subjects={subjects.map(({ id, name, slug }) => ({ id, name, slug }))}

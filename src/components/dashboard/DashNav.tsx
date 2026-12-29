@@ -16,6 +16,13 @@ const GROUPS: { label: string; items: { href: string; label: string }[] }[] = [
     ],
   },
   {
+    label: 'Inbox',
+    items: [
+      { href: '/admin/messages/', label: 'Messages' },
+      { href: '/admin/submissions/', label: 'Submissions' },
+    ],
+  },
+  {
     label: 'Taxonomy',
     items: [
       { href: '/admin/subjects/', label: 'Subjects' },
@@ -59,7 +66,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
 }
 
-export function DashNav() {
+export function DashNav({ waiting }: { waiting: { messages: number; submissions: number } }) {
+  const badges: Record<string, number> = { '/admin/messages/': waiting.messages, '/admin/submissions/': waiting.submissions }
   const pathname = usePathname()
 
   useEffect(() => {
@@ -93,6 +101,11 @@ export function DashNav() {
           {group.items.map((item) => (
             <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined}>
               {item.label}
+              {badges[item.href] ? (
+                <span className="dash-count" aria-label={`${badges[item.href]} waiting`}>
+                  {badges[item.href]}
+                </span>
+              ) : null}
             </Link>
           ))}
         </div>

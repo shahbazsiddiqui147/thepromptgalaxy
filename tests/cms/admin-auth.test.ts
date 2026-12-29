@@ -8,6 +8,7 @@ import { migrateCms } from '@/db/migrate'
 import * as auth from '@/lib/admin/auth'
 import { openToken, sealToken, sessionSecret } from '@/lib/admin/cookie'
 import { isSameOrigin } from '@/lib/admin/origin'
+import { addressKey } from '@/lib/auth/address'
 import { ADMIN_PASSWORD, seedPayload } from './fixtures'
 import { createTestDatabase, rows } from './helpers'
 
@@ -27,7 +28,7 @@ after(async () => {
 })
 
 beforeEach(async () => {
-  auth.forgetAddresses()
+  auth.forgetAttempts()
   await db.pool.query('UPDATE cms.users SET failed_attempts = 0, locked_until = NULL')
 })
 
@@ -42,7 +43,7 @@ test('a copied admin signs in with the old password, which is then re-hashed', a
   assert.equal(await signIn(ADMIN_PASSWORD), 1)
 })
 
-test('five wrong passwords lock the account for ten minutes, even against the right one', async () => {
+test('five wrong passwords lock that address out for ten minutes, even with the right one', async () => {
   for (let i = 0; i < 5; i++) assert.equal(await signIn('wrong'), null)
   assert.equal(await signIn(ADMIN_PASSWORD, at(9)), null)
   assert.equal(await signIn(ADMIN_PASSWORD, at(11)), 1)
@@ -55,11 +56,24 @@ test('four wrong passwords and then the right one still gets in, and the count s
   assert.equal(await signIn(ADMIN_PASSWORD), 1)
 })
 
+test('a stranger guessing at the address does not lock the owner out', async () => {
+  for (let i = 0; i < 12; i++) assert.equal(await signIn('wrong', at(0), '10.6.6.6'), null)
+  assert.equal(await signIn(ADMIN_PASSWORD, at(1), '10.6.6.6'), null)
+  assert.equal(await signIn(ADMIN_PASSWORD, at(1), '10.0.0.1'), 1)
+})
+
 test('guesses sent all at once are counted too', async () => {
-  await Promise.all(Array.from({ length: 12 }, (_, i) => signIn(`wrong-${i}`, at(0), `10.1.0.${i}`)))
-  const [row] = await rows<{ failed_attempts: number; locked_until: Date | null }>(db.pool, 'SELECT failed_attempts, locked_until FROM cms.users WHERE id = 1')
-  assert.equal(row.failed_attempts, 5)
-  assert.ok(row.locked_until)
+  await Promise.all(Array.from({ length: 12 }, (_, i) => signIn(`wrong-${i}`, at(0), '10.1.0.1')))
+  assert.equal(await signIn(ADMIN_PASSWORD, at(1), '10.1.0.1'), null)
+})
+
+test('one IPv6 network counts as one address, so rotating within it gains nothing', () => {
+  const key = (ip: string) => addressKey(new Headers({ 'x-forwarded-for': ip }))
+  assert.equal(key('2001:db8:1:2::1'), key('2001:0db8:0001:0002:ffff:ffff:ffff:ffff'))
+  assert.notEqual(key('2001:db8:1:2::1'), key('2001:db8:1:3::1'))
+  assert.equal(key('::ffff:203.0.113.7'), key('203.0.113.7'))
+  // Only the entry the proxy added is believed.
+  assert.equal(key('198.51.100.1, 203.0.113.7'), key('203.0.113.7'))
 })
 
 test('one address is refused after twenty failures, others are not', async () => {
@@ -125,7 +139,7 @@ function reset(args: string[], input: string): Promise<{ code: number | null; ou
   return new Promise((resolve) => child.on('close', (code) => resolve({ code, output })))
 }
 
-test('the reset script unlocks an account, sets the password and ends its sessions', async () => {
+test('the reset script lifts a lockout, sets the password and ends its sessions', async () => {
   for (let i = 0; i < 5; i++) await signIn('wrong', new Date())
   const session = await auth.createAdminSession(1)
 
@@ -143,5 +157,6 @@ test('the reset script unlocks an account, sets the password and ends its sessio
   assert.equal(done.code, 0, done.output)
   assert.ok(!done.output.includes('brand-new-password'), 'the password must not be printed')
   assert.equal(await auth.userForToken(session), null)
-  assert.equal(await signIn('brand-new-password', new Date(), '10.0.0.3'), 1)
+  // From the same address that was locked out: a new password lifts the lock.
+  assert.equal(await signIn('brand-new-password', new Date()), 1)
 })

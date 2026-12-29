@@ -65,7 +65,7 @@ export async function changePassword(userId: number, current: string, next: stri
   const [account] = await db.select().from(users).where(eq(users.id, userId))
   if (!account) throw new AdminError('This user no longer exists.')
   // Counted like sign-ins, so a stolen session cannot be used to guess the password.
-  if (!(await claimAttempt(users, userId, new Date()))) throw new AdminError('Too many wrong attempts. Wait ten minutes.')
+  if (!(await claimAttempt(userId, new Date()))) throw new AdminError('Too many wrong attempts. Wait ten minutes.')
   if (!(await verifyPassword(current, account.passwordHash))) throw new AdminError('The current password is not right.')
   await db.update(users).set({ passwordHash: await hashPassword(next), failedAttempts: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(users.id, userId))
   await endAdminSessions(userId, keepToken)

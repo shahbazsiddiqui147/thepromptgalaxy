@@ -7,7 +7,7 @@ import { friendly } from '@/lib/admin/errors'
 import { done, failed, safeNextPath, type FormState } from '@/lib/admin/http'
 import { changePassword } from '@/lib/admin/people'
 import { endSession, requireAdmin, sessionToken, startSession } from '@/lib/admin/session'
-import { clientKey } from '@/lib/api/v1/http'
+import { addressKey } from '@/lib/auth/address'
 
 function loginError(code: string, next: string): never {
   const search = new URLSearchParams({ error: code })
@@ -21,7 +21,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   const next = safeNextPath(formData.get('next'))
   if (!email.trim() || !password) loginError('missing', next)
 
-  const id = await signIn(email, password, clientKey(await headers()))
+  const id = await signIn(email, password, addressKey(await headers()))
   if (!id) loginError('invalid', next)
   await startSession(id)
   redirect(next)

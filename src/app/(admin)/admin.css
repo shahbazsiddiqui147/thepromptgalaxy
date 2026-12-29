@@ -183,7 +183,9 @@
   border-right: 0;
 }
 
-.dash-stats .dash-stat:nth-last-child(-n + 4) {
+/* Only the last row drops its bottom rule, however many tiles it holds. */
+.dash-stat:nth-child(4n + 1):nth-last-child(-n + 4),
+.dash-stat:nth-child(4n + 1):nth-last-child(-n + 4) ~ .dash-stat {
   border-bottom: 0;
 }
 
@@ -714,11 +716,12 @@
     border-right: 0;
   }
 
-  .dash-stats .dash-stat:nth-last-child(-n + 4) {
+  .dash-stats .dash-stat {
     border-bottom: 2px solid var(--color-text);
   }
 
-  .dash-stats .dash-stat:nth-last-child(-n + 2) {
+  .dash-stats .dash-stat:nth-child(2n + 1):nth-last-child(-n + 2),
+  .dash-stats .dash-stat:nth-child(2n + 1):nth-last-child(-n + 2) ~ .dash-stat {
     border-bottom: 0;
   }
 
@@ -837,4 +840,57 @@
     margin: 0 -16px;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   }
+}
+
+.dash-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.dash-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.dash-subtabs a {
+  color: var(--color-neutral-700);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.dash-subtabs a[aria-current='page'] {
+  color: var(--color-accent);
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.dash-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* Text a visitor typed: keep their line breaks, and wrap a long word rather than stretch the page. */
+.dash-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.dash-submission-image {
+  max-width: min(100%, 480px);
+  height: auto;
+  border: 2px solid var(--color-text);
 }

@@ -57,7 +57,7 @@ export default async function AboutPage() {
       <div className="banner">
         <div>
           <h2 style={{ fontSize: 32, letterSpacing: '-0.02em', margin: '0 0 6px' }}>Tested a prompt worth sharing?</h2>
-          <p style={{ margin: 0, fontSize: 15 }}>Submit it and we&apos;ll review within 48 hours.</p>
+          <p style={{ margin: 0, fontSize: 15 }}>Send it in with an example of what it made.</p>
         </div>
         <Link href="/submit/" className="btn" style={{ background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: 15, padding: '14px 20px' }}>
           Submit a prompt

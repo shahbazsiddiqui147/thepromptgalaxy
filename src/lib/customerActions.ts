@@ -1,8 +1,9 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { authenticate, createCustomer, createSession, endSession, SESSION_SECONDS } from '@/lib/accounts'
+import { addressKey } from '@/lib/auth/address'
 import { CUSTOMER_COOKIE_NAME } from '@/lib/customerAuth'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -51,7 +52,7 @@ export async function loginAction(formData: FormData): Promise<void> {
     redirect('/login?error=missing_fields')
   }
 
-  const id = await authenticate(email, password)
+  const id = await authenticate(email, password, addressKey(await headers()))
   if (id === null) {
     redirect('/login?error=invalid_credentials')
   }

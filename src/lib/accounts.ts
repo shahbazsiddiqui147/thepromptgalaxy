@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, asc, eq, lte, max, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { customers, customerSessions, prompts, savedPrompts } from '@/db/schema'
-import { claimAttempt } from './auth/lockout'
+import { claimSignIn, clearSignIn, createLimiter } from './auth/attempts'
 import { hashPassword, verifyPassword } from './auth/password'
 
 export const SESSION_SECONDS = 7200
@@ -27,17 +27,28 @@ export async function createCustomer(name: string, email: string, password: stri
   return row?.id ?? null
 }
 
-/** The account's id, or null for a wrong password, an unknown address or a locked account. */
-export async function authenticate(email: string, password: string, now = new Date()): Promise<number | null> {
+// Failed sign-ins from one address, whichever account they aim at.
+const addresses = createLimiter(20, 15 * 60_000)
+
+/**
+ * The account's id, or null for a wrong password, an unknown address, too many
+ * tries from this address, or this address being locked out of this account.
+ */
+export async function authenticate(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
+  if (!addresses.take(address, now.getTime())) return null
   const db = getDb()
   const [account] = await db.select().from(customers).where(byEmail(email))
   if (!account) return null
-  if (!(await claimAttempt(customers, account.id, now))) return null
+  const pair = `customer:${account.id}:${address}`
+  if (!claimSignIn(pair, account.passwordHash, now.getTime())) return null
   if (!(await verifyPassword(password, account.passwordHash))) return null
 
+  clearSignIn(pair)
+  addresses.refund(address)
   // Accounts copied from Payload move to the current hash at their first sign-in.
-  const rehash = account.passwordHash.startsWith('scrypt$') ? {} : { passwordHash: await hashPassword(password) }
-  await db.update(customers).set({ failedAttempts: 0, lockedUntil: null, ...rehash }).where(eq(customers.id, account.id))
+  if (!account.passwordHash.startsWith('scrypt$')) {
+    await db.update(customers).set({ passwordHash: await hashPassword(password) }).where(eq(customers.id, account.id))
+  }
   return account.id
 }
 

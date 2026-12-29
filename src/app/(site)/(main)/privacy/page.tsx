@@ -12,7 +12,7 @@ const SECTIONS = [
   {
     id: 'collect',
     title: '1. Information we collect',
-    body: 'When you create an account we collect your email and a display name. When you submit a prompt we store the prompt text, category, tool and example image you provide. If you subscribe to Premium, payment is processed by our payment provider — we do not store card details.',
+    body: 'When you create an account we collect your email and a display name. What the contact and submit forms collect is described under Contact and submission forms. If you subscribe to Premium, payment is processed by our payment provider — we do not store card details.',
   },
   {
     id: 'use',
@@ -31,8 +31,8 @@ const SECTIONS = [
   },
   {
     id: 'content',
-    title: '5. Submitted content',
-    body: 'Prompts and example images you submit are reviewed before publishing and, once published, are shown publicly with your display name attributed as the author.',
+    title: '5. Contact and submission forms',
+    body: 'If you use the contact form we store your name, email address, the reason you chose and your message. If you submit a prompt we store its title and text, your category, tool and style choices, the example image and, if you give one, your email address. Information inside the image file, such as where a photo was taken, is removed. To limit spam we also store a one-way code made from your IP address, not the address itself, and clear it from older entries as new ones arrive. We keep what you send until we delete it, and delete the image of a submission we turn down. Nothing you send is shown publicly unless we approve and publish it, and your email address is never shown.',
   },
   {
     id: 'rights',
@@ -42,7 +42,7 @@ const SECTIONS = [
   {
     id: 'contact',
     title: '7. Contact',
-    body: 'Questions about this policy can be sent through the contact page or to privacy@thepromptgalaxy.com.',
+    body: 'Questions about this policy can be sent through the contact page.',
   },
 ]
 
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
       <div style={{ padding: '48px 32px' }}>
         <span className="kicker">Legal</span>
         <h1 style={{ fontSize: 44, letterSpacing: '-0.03em', margin: '10px 0 8px' }}>Privacy policy</h1>
-        <p style={{ margin: '0 0 32px', fontSize: 13, color: 'var(--color-neutral-600)' }}>Last updated December 28, 2026</p>
+        <p style={{ margin: '0 0 32px', fontSize: 13, color: 'var(--color-neutral-600)' }}>Last updated December 30, 2026</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28, fontSize: 15, color: 'var(--color-neutral-800)', lineHeight: 1.6 }}>
           {SECTIONS.map((section) => (
             <div key={section.id} id={section.id}>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
               <p style={{ margin: 0 }}>
                 {section.id === 'contact' ? (
                   <>
-                    Questions about this policy can be sent to <Link href="/contact/">our contact page</Link> or privacy@thepromptgalaxy.com.
+                    Questions about this policy can be sent through <Link href="/contact/">our contact page</Link>.
                   </>
                 ) : (
                   section.body

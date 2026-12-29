@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { logoutAction } from '@/lib/admin/actions/auth'
+import { waitingCounts } from '@/lib/admin/inbox'
 import { getAdmin } from '@/lib/admin/session'
 import { DashNav } from '@/components/dashboard/DashNav'
 
@@ -10,6 +11,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Every page and action checks the session itself too: a layout does not re-run on each navigation.
   const user = await getAdmin()
   if (!user) redirect('/admin/login/')
+
+  const waiting = await waitingCounts()
 
   return (
     <>
@@ -23,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               ThePromptGalaxy
             </span>
           </Link>
-          <DashNav />
+          <DashNav waiting={waiting} />
           <div className="dash-side-foot">
             <p className="dash-user">{user.name || user.email}</p>
             <Link href="/">View site</Link>
@@ -38,6 +41,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="dash-topbar">
             <label className="btn btn-secondary dash-menu-btn" htmlFor="dash-nav">
               Menu
+              {waiting.messages + waiting.submissions > 0 ? (
+                <span className="dash-count" aria-label={`${waiting.messages + waiting.submissions} waiting`}>
+                  {waiting.messages + waiting.submissions}
+                </span>
+              ) : null}
             </label>
             <strong>Studio</strong>
           </div>

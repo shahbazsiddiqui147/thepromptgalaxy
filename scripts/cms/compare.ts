@@ -169,7 +169,7 @@ if (email && password) {
   const oldToken = ((await login.json()) as { token?: string }).token
   const { authenticate, createSession } = await import('@/lib/accounts')
   const { closeDb } = await import('@/db/client')
-  const id = await authenticate(email, password)
+  const id = await authenticate(email, password, '127.0.0.1')
   if (!oldToken || id === null) throw new Error('Could not sign in to both builds')
   const newToken = (await createSession(id)).token
   await closeDb()

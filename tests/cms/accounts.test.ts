@@ -25,39 +25,43 @@ after(async () => {
 const hashOf = async (email: string) =>
   (await rows<{ password_hash: string }>(db.pool, 'SELECT password_hash FROM cms.customers WHERE email = $1', [email]))[0].password_hash
 
+const HOME = '10.0.0.1'
+const signIn = (email: string, password: string, now?: Date, address = HOME) => accounts.authenticate(email, password, address, now)
+
 test('a copied account signs in with its old password, which is then re-hashed', async () => {
   assert.match(await hashOf('cust@example.test'), /^pbkdf2-sha256\$/)
-  const id = await accounts.authenticate(' Cust@Example.test ', CUSTOMER_PASSWORD)
+  const id = await signIn(' Cust@Example.test ', CUSTOMER_PASSWORD)
   assert.equal(id, 7)
   assert.match(await hashOf('cust@example.test'), /^scrypt\$/)
-  assert.equal(await accounts.authenticate('cust@example.test', CUSTOMER_PASSWORD), 7)
+  assert.equal(await signIn('cust@example.test', CUSTOMER_PASSWORD), 7)
 })
 
 test('a new account can sign up once', async () => {
   const id = await accounts.createCustomer('New', 'New@Example.test', 'long-enough-password')
   assert.ok(id && id > 7)
   assert.equal(await accounts.createCustomer('Again', 'new@example.test', 'another-password'), null)
-  assert.equal(await accounts.authenticate('new@example.test', 'long-enough-password'), id)
+  assert.equal(await signIn('new@example.test', 'long-enough-password'), id)
 })
 
 test('a wrong password or unknown address is refused', async () => {
-  assert.equal(await accounts.authenticate('cust@example.test', 'wrong'), null)
-  assert.equal(await accounts.authenticate('nobody@example.test', 'wrong'), null)
+  assert.equal(await signIn('cust@example.test', 'wrong'), null)
+  assert.equal(await signIn('nobody@example.test', 'wrong'), null)
 })
 
-test('five wrong passwords lock the account for ten minutes', async () => {
+test('five wrong passwords lock that address out for ten minutes, and nobody else', async () => {
   await accounts.createCustomer('Lock', 'lock@example.test', 'the-right-password')
   const start = new Date('2026-05-01T12:00:00Z')
-  for (let i = 0; i < 5; i++) assert.equal(await accounts.authenticate('lock@example.test', 'nope', start), null)
-  assert.equal(await accounts.authenticate('lock@example.test', 'the-right-password', new Date('2026-05-01T12:09:00Z')), null)
-  assert.ok(await accounts.authenticate('lock@example.test', 'the-right-password', new Date('2026-05-01T12:11:00Z')))
+  for (let i = 0; i < 5; i++) assert.equal(await signIn('lock@example.test', 'nope', start), null)
+  assert.equal(await signIn('lock@example.test', 'the-right-password', new Date('2026-05-01T12:09:00Z')), null)
+  assert.ok(await signIn('lock@example.test', 'the-right-password', new Date('2026-05-01T12:09:00Z'), '10.0.0.2'))
+  assert.ok(await signIn('lock@example.test', 'the-right-password', new Date('2026-05-01T12:11:00Z')))
 })
 
 test('a success clears the failures', async () => {
   await accounts.createCustomer('Slip', 'slip@example.test', 'the-right-password')
   for (let round = 0; round < 2; round++) {
-    for (let i = 0; i < 4; i++) await accounts.authenticate('slip@example.test', 'nope')
-    assert.ok(await accounts.authenticate('slip@example.test', 'the-right-password'))
+    for (let i = 0; i < 4; i++) await signIn('slip@example.test', 'nope')
+    assert.ok(await signIn('slip@example.test', 'the-right-password'))
   }
 })
 

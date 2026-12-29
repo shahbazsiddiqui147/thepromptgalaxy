@@ -6,41 +6,31 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, lte, ne, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { users, userSessions } from '@/db/schema'
-import { claimAttempt } from '@/lib/auth/lockout'
+import { claimSignIn, clearSignIn, createLimiter, forgetSignIns } from '@/lib/auth/attempts'
 import { hashPassword, verifyPassword } from '@/lib/auth/password'
 
 export const IDLE_SECONDS = 2 * 60 * 60
 export const MAX_SECONDS = 12 * 60 * 60
 
-const ADDRESS_LIMIT = 20
-const ADDRESS_WINDOW_MS = 15 * 60_000
-const MAX_TRACKED = 10_000
-
 export type AdminUser = { id: number; email: string; name: string | null }
 
-// Per address, in memory: enough for one server, and a restart only forgives.
-const addresses = new Map<string, { failures: number; resetsAt: number }>()
+// Failed sign-ins from one address, whichever account they aim at.
+const addresses = createLimiter(20, 15 * 60_000)
 
-export const forgetAddresses = () => addresses.clear()
-
-function addressEntry(address: string, now: number) {
-  let entry = addresses.get(address)
-  if (!entry || entry.resetsAt <= now) {
-    if (addresses.size >= MAX_TRACKED) addresses.clear()
-    entry = { failures: 0, resetsAt: now + ADDRESS_WINDOW_MS }
-    addresses.set(address, entry)
-  }
-  return entry
+export const forgetAttempts = () => {
+  addresses.clear()
+  forgetSignIns()
 }
 
 // Checked against when there is no such account, so both cases take as long.
 let decoy: Promise<string> | undefined
 
-/** The admin's id, or null for a wrong password, unknown address, locked account or too many tries. */
+/**
+ * The admin's id, or null for a wrong password, unknown address, too many tries
+ * from this address, or this address being locked out of this account.
+ */
 export async function signIn(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
-  const entry = addressEntry(address, now.getTime())
-  if (entry.failures >= ADDRESS_LIMIT) return null
-  entry.failures += 1
+  if (!addresses.take(address, now.getTime())) return null
 
   const db = getDb()
   const [account] = await db.select().from(users).where(eq(sql`lower(${users.email})`, email.trim().toLowerCase()))
@@ -48,13 +38,16 @@ export async function signIn(email: string, password: string, address: string, n
     await verifyPassword(password, await (decoy ??= hashPassword(randomBytes(16).toString('hex'))))
     return null
   }
-  if (!(await claimAttempt(users, account.id, now))) return null
+  const pair = `admin:${account.id}:${address}`
+  if (!claimSignIn(pair, account.passwordHash, now.getTime())) return null
   if (!(await verifyPassword(password, account.passwordHash))) return null
 
-  entry.failures -= 1
+  clearSignIn(pair)
+  addresses.refund(address)
   // Accounts copied from Payload move to the current hash at their first sign-in.
-  const rehash = account.passwordHash.startsWith('scrypt$') ? {} : { passwordHash: await hashPassword(password) }
-  await db.update(users).set({ failedAttempts: 0, lockedUntil: null, ...rehash }).where(eq(users.id, account.id))
+  if (!account.passwordHash.startsWith('scrypt$')) {
+    await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, account.id))
+  }
   return account.id
 }
 

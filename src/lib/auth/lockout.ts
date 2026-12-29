@@ -1,27 +1,22 @@
 /**
- * The lockout shared by admin and visitor sign-in. An attempt is counted before
- * the password is checked, in one statement, so guesses sent in parallel cannot
- * all slip through before the count catches up.
+ * The limit on "change my password": whoever holds a session gets five guesses
+ * at the current password. Counted on the account, in one statement, so guesses
+ * sent in parallel cannot all slip through. Sign-in is counted in ./attempts.
  */
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
-import { customers, users } from '@/db/schema'
-
-export const MAX_ATTEMPTS = 5
-export const LOCK_MS = 10 * 60_000
-
-type AccountTable = typeof users | typeof customers
+import { users } from '@/db/schema'
+import { LOCK_MS, MAX_ATTEMPTS } from './attempts'
 
 /** False while the account is locked. */
-export async function claimAttempt(table: AccountTable, id: number, now: Date): Promise<boolean> {
-  const t = table as typeof users
+export async function claimAttempt(id: number, now: Date): Promise<boolean> {
   // A lock that has run out starts a fresh count.
-  const count = sql<number>`CASE WHEN ${t.lockedUntil} IS NULL THEN ${t.failedAttempts} + 1 ELSE 1 END`
+  const count = sql<number>`CASE WHEN ${users.lockedUntil} IS NULL THEN ${users.failedAttempts} + 1 ELSE 1 END`
   const until = new Date(now.getTime() + LOCK_MS).toISOString()
   const claimed = await getDb()
-    .update(t)
+    .update(users)
     .set({ failedAttempts: count, lockedUntil: sql`CASE WHEN ${count} >= ${MAX_ATTEMPTS} THEN ${until}::timestamptz END` })
-    .where(and(eq(t.id, id), or(isNull(t.lockedUntil), lte(t.lockedUntil, now))))
-    .returning({ id: t.id })
+    .where(and(eq(users.id, id), or(isNull(users.lockedUntil), lte(users.lockedUntil, now))))
+    .returning({ id: users.id })
   return claimed.length === 1
 }

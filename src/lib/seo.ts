@@ -101,7 +101,7 @@ export const STATIC_PAGES = {
   '/contact/': {
     title: pageTitle('Contact Us: Prompts and Submissions'),
     description:
-      'Questions about a prompt, a submission or premium? Send The Prompt Galaxy a message with the contact form and we will reply within two business days.',
+      'Questions about a prompt or a submission? Send The Prompt Galaxy a message with the contact form. We read what arrives, but cannot promise a reply.',
   },
   '/browse/': {
     title: pageTitle('Browse All AI Image Prompts'),
@@ -131,7 +131,7 @@ export const STATIC_PAGES = {
   '/submit/': {
     title: pageTitle('Submit Your AI Image Prompt'),
     description:
-      'Share an AI image prompt you have tested. Every submission is reviewed and needs a real example output before it is published on The Prompt Galaxy.',
+      'Share an AI image prompt you have tested, with an example of what it made. We choose what to publish, and not every submission will appear here.',
   },
 }
 

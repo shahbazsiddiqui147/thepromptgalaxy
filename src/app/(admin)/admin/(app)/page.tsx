@@ -3,6 +3,7 @@ import { count, eq } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { categories, contentTypes, customers, media, prompts, styles, tools, users } from '@/db/schema'
 import { formatWhen } from '@/lib/admin/http'
+import { waitingCounts } from '@/lib/admin/inbox'
 import { listPrompts } from '@/lib/admin/prompts'
 import { requireAdmin } from '@/lib/admin/session'
 import { formatRelativeTime } from '@/lib/formatRelativeTime'
@@ -28,12 +29,15 @@ async function counts() {
 
 export default async function HomePage() {
   const user = await requireAdmin()
-  const [[published, drafts, images, subjects, artStyles, toolCount, types, customerCount, admins], recent] = await Promise.all([
+  const [[published, drafts, images, subjects, artStyles, toolCount, types, customerCount, admins], recent, waiting] = await Promise.all([
     counts(),
     listPrompts({ limit: 8 }),
+    waitingCounts(),
   ])
 
   const stats = [
+    { href: '/admin/messages/', label: 'New messages', value: waiting.messages },
+    { href: '/admin/submissions/', label: 'Submissions waiting', value: waiting.submissions },
     { href: '/admin/prompts/?status=published', label: 'Published', value: published },
     { href: '/admin/prompts/?status=draft', label: 'Drafts', value: drafts },
     { href: '/admin/media/', label: 'Media', value: images },
