@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { archivo } from '../(site)/fonts'
+import { fontVariables } from '../(site)/fonts'
 import '../(site)/globals.css'
 
 // The admin's draft preview: the site's styles, without its analytics or indexing.
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Preview', robots: { index: false, fo
 
 export default function PreviewLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={fontVariables}>
       <body>{children}</body>
     </html>
   )

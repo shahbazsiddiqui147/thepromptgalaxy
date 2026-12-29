@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { archivo } from '../(site)/fonts'
+import { fontVariables } from '../(site)/fonts'
 import '../(site)/modernist.css'
 import './admin.css'
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={fontVariables}>
       <body className="dash-body">{children}</body>
     </html>
   )

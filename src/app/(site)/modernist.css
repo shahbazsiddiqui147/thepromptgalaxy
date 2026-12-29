@@ -1,5 +1,15 @@
 /* Modernist — design-system tokens and component classes. This file is the source of truth for the system's look; retune it here and see readme.md. */
 
+/* Arial, sized to match Archivo, so text does not jump when the font arrives. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial");
+  ascent-override: 88.96%;
+  descent-override: 21.28%;
+  line-gap-override: 0%;
+  size-adjust: 98.7%;
+}
+
 :root {
   --color-bg: #f3f2f2;
   --color-surface: #eae9e9;
@@ -40,9 +50,9 @@
   --color-accent-2-800: #71261b;
   --color-accent-2-900: #471d16;
 
-  --font-heading: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-heading: var(--font-archivo), var(--font-archivo-ext), var(--font-archivo-vi), "Archivo Fallback", "Archivo", system-ui, sans-serif;
   --font-heading-weight: 800;
-  --font-body: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-body: var(--font-archivo), var(--font-archivo-ext), var(--font-archivo-vi), "Archivo Fallback", "Archivo", system-ui, sans-serif;
 
   --space-1: 4.0px;
   --space-2: 8.0px;

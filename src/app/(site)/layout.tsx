@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { archivo } from './fonts'
+import { fontVariables } from './fonts'
 import { ImageRetry } from '@/components/ImageRetry'
 import { ConsentBar } from '@/components/site/ConsentBar'
 import { TrackClicks } from '@/components/site/TrackClicks'
@@ -29,7 +29,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   const { flowetraKey, gtmId } = analyticsConfig()
 
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={fontVariables}>
       {gtmId && (
         <head>
           <script id="gtm" dangerouslySetInnerHTML={{ __html: gtmSnippet(gtmId) }} />
