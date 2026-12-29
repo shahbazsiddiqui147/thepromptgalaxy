@@ -1,6 +1,6 @@
 # Replacing Payload CMS with a custom CMS
 
-Status: **approved on 2026-12-29**, with every recommendation in section 10. Phases 1 to 4 are done on `feat/custom-cms`; nothing live has changed.
+Status: **approved on 2026-12-29**, with every recommendation in section 10. Phases 1 to 5 are done on `feat/custom-cms`; nothing live has changed.
 Branch: `feat/custom-cms`, cut from `coolify` at `73c1e40`.
 
 ## 1. What is there today
@@ -173,7 +173,7 @@ Each phase ends with something to check and waits for your approval. Only phases
 1. You stop editing content.
 2. Fresh backup, copied off the server.
 3. Run the migrator: it creates `cms`, copies and verifies. The running site is unaffected, since it only reads `public`.
-4. Add `SESSION_SECRET` in Coolify.
+4. Add `SESSION_SECRET` in Coolify. `TRUST_CF_CONNECTING_IP` goes on only with Cloudflare's proxy. Full list: [go-live checklist](../../go-live-checklist.md).
 5. On your OK, merge to `coolify`. It deploys.
 6. Run the live crawl and API checks; you sign in and upload one image.
 

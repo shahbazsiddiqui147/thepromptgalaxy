@@ -1,60 +1,74 @@
-// Guards against the hole fixed in this file's first commit: Payload lets ANY
-// logged-in account write unless a collection says otherwise, and anyone can
-// register as a customer. Every collection file is checked, including new ones.
+// Every way into the admin checks the sign-in for itself. A layout redirect is not
+// enough: pages render alongside their layout, and server actions and route
+// handlers can be called directly. New files are checked automatically.
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-type Rule = (args: { req: { user: unknown } }) => unknown
-type Config = { slug: string; access?: Record<string, Rule | undefined> }
+const SRC = fileURLToPath(new URL('../src', import.meta.url))
 
-const load = async (folder: string): Promise<Config[]> => {
-  const dir = new URL(`../src/${folder}/`, import.meta.url)
-  return Promise.all(
-    readdirSync(dir)
-      .filter((file) => file.endsWith('.ts'))
-      .map(async (file) => Object.values(await import(new URL(file, dir).href))[0] as Config),
-  )
-}
+const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+  .map((file) => file.replaceAll(path.sep, '/'))
+  .filter((file) => /\.tsx?$/.test(file))
+const read = (file: string) => readFileSync(path.join(SRC, file), 'utf8').replaceAll('\r\n', '\n')
 
-const collections = await load('collections')
-const globals = await load('globals')
+/** Each top-level function with its source, up to the closing brace in column one. */
+const functions = (source: string) =>
+  [...source.matchAll(/^(export )?(default )?(async )?function (\w+)[\s\S]*?^}/gm)].map((match) => ({
+    name: match[4],
+    exported: Boolean(match[1]),
+    body: match[0],
+  }))
 
-const anonymous = { req: { user: null } }
-const customer = { req: { user: { id: 5, collection: 'customers' } } }
-const staff = { req: { user: { id: 1, collection: 'users' } } }
+// Signing in and out cannot require being signed in.
+const OPEN_ACTIONS = ['loginAction', 'logoutAction']
+// Sign-in for visitors: public by design.
+const VISITOR_ACTIONS = 'lib/customerActions.ts'
 
-function rule(config: Config, operation: string): Rule {
-  const found = config.access?.[operation]
-  assert.ok(found, `${config.slug}.access.${operation} is missing: Payload would allow any logged-in account`)
-  return found
-}
+const serverFiles = files.filter((file) => /^\s*['"]use server['"]/m.test(read(file)))
 
-test('only staff can create, change or delete content', async () => {
-  for (const config of collections) {
-    for (const operation of ['create', 'update', 'delete']) {
-      const check = rule(config, operation)
-      assert.equal(await check(staff), true, `staff lost ${operation} on ${config.slug}`)
-      // Public signup is the one deliberate exception.
-      if (config.slug === 'customers' && operation === 'create') continue
-      for (const who of [anonymous, customer]) {
-        const allowed = await check(who)
-        if (config.slug === 'customers' && operation === 'update' && who === customer) {
-          assert.deepEqual(allowed, { id: { equals: 5 } }, 'a customer may only edit their own record')
-        } else {
-          assert.equal(allowed, false, `${config.slug}.${operation} is open to ${who.req.user ? 'customers' : 'anyone'}`)
-        }
-      }
-    }
-  }
-  for (const config of globals) assert.equal(await rule(config, 'update')(customer), false, config.slug)
+test('server actions live only where this test looks', () => {
+  const elsewhere = serverFiles.filter((file) => !file.startsWith('lib/admin/actions/') && file !== VISITOR_ACTIONS)
+  assert.deepEqual(elsewhere, [])
 })
 
-test('customers cannot see staff accounts, drafts or version history', async () => {
-  const bySlug = (slug: string) => collections.find((config) => config.slug === slug)!
-  assert.equal(await rule(bySlug('users'), 'read')(customer), false)
-  assert.equal(await rule(bySlug('users'), 'unlock')(customer), false)
-  assert.equal(await rule(bySlug('customers'), 'unlock')(customer), false)
-  assert.equal(await rule(bySlug('prompts'), 'readVersions')(customer), false)
-  assert.deepEqual(await rule(bySlug('prompts'), 'read')(customer), { _status: { equals: 'published' } })
+test('every admin action checks the sign-in', () => {
+  const actionFiles = serverFiles.filter((file) => file.startsWith('lib/admin/actions/'))
+  assert.ok(actionFiles.length >= 5)
+  for (const file of actionFiles) {
+    const source = read(file)
+    assert.doesNotMatch(source, /^export const /m, `${file}: write actions as functions so they can be checked`)
+    const all = functions(source)
+    // A file may share a helper that does the check for its actions.
+    const guards = ['requireAdmin', ...all.filter((f) => !f.exported && f.body.includes('await requireAdmin()')).map((f) => f.name)]
+    const exported = all.filter((f) => f.exported)
+    assert.equal(exported.length, source.match(/^export (async )?function /gm)?.length ?? 0, `${file}: an action was not parsed`)
+    for (const { name, body } of exported) {
+      if (OPEN_ACTIONS.includes(name)) continue
+      assert.ok(guards.some((guard) => body.includes(`await ${guard}(`)), `${file}: ${name} does not check the sign-in`)
+    }
+  }
+})
+
+test('every admin page checks the sign-in', () => {
+  const pages = files.filter((file) => file.startsWith('app/(admin)/admin/(app)/') && file.endsWith('/page.tsx'))
+  assert.ok(pages.length > 25)
+  const shared = read('components/dashboard/TaxonomyScreens.tsx')
+  for (const screen of functions(shared).filter((f) => f.exported)) {
+    assert.ok(screen.body.includes('await requireAdmin()'), `TaxonomyScreens: ${screen.name} does not check the sign-in`)
+  }
+  for (const file of pages) {
+    assert.match(read(file), /await requireAdmin\(\)|<Taxonomy(List|Editor)\b/, `${file} does not check the sign-in`)
+  }
+})
+
+test('every admin endpoint checks the sign-in', () => {
+  const routes = files.filter((file) => file.startsWith('app/(admin)/') && file.endsWith('/route.ts'))
+  assert.ok(routes.length >= 4)
+  for (const file of routes) {
+    assert.match(read(file), /\badminRoute\(|await getAdmin\(\)/, `${file} does not check the sign-in`)
+  }
+  assert.match(read('lib/admin/route.ts'), /getAdmin\(\)/)
 })

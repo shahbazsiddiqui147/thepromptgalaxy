@@ -1,0 +1,66 @@
+# Go-live checklist: the new CMS
+
+Cutover (phase 7). Nothing here runs without the owner's explicit OK, one step at a time.
+Server names and ids are in [HOSTING.md](../HOSTING.md).
+
+## Before
+
+- [ ] Mail to `hello@` and `privacy@thepromptgalaxy.com` arrives (Cloudflare Email Routing). **Nothing
+      is deployed until this has passed:** the contact and privacy pages print both addresses.
+- [ ] The rehearsal on the server (phase 6) passed, including real images loading.
+- [ ] Sign-in and public forms have had their security review.
+- [ ] Content editing has stopped.
+- [ ] A fresh database backup exists and is copied off the server.
+
+## Variables in Coolify
+
+- [ ] `SESSION_SECRET`: a new random value, 32 characters or more (`openssl rand -hex 32`), runtime only.
+- [ ] `TRUST_CF_CONNECTING_IP`: **leave unset while the DNS records are grey cloud.** Set it to `true`
+      in the same sitting that the orange cloud is turned on (with SSL/TLS on Full (strict)), then restart.
+      - Proxied but unset: visitors behind one Cloudflare edge share the sign-in and form limits.
+      - Set but not proxied: anyone can forge the header and get past those limits.
+      - The server's address is public, so it can still be reached around Cloudflare. To close that,
+        restrict this app to Cloudflare's address ranges with a Traefik middleware on this app only
+        (the server hosts others).
+- [ ] Keep `PAYLOAD_SECRET` until clean-up (phase 8), so rolling back still works.
+- [ ] `MEDIA_BASE_URL` and the four `R2_*` variables stay as they are.
+
+## Cutover
+
+1. Build the migrator from the release branch:
+
+   ```bash
+   cd /root && rm -rf tpg-release \
+     && git clone --branch feat/custom-cms --depth 1 https://github.com/shahbazsiddiqui147/thepromptgalaxy.git tpg-release \
+     && cd tpg-release && git log -1 --format='commit=%h %s' \
+     && docker build --target migrator -t tpg-migrator:release . \
+     && echo BUILD_OK
+   ```
+
+2. Create the `cms` tables, copy the data and prove the copy. The running site only reads `public`, so
+   it is unaffected. Every image is requested from the media domain.
+
+   ```bash
+   DB=<database container>; APP=$(docker ps -qf name=<app uuid> | head -1)
+   NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{println $k}}{{end}}' $DB | head -1)
+   export DATABASE_URI=$(docker exec $APP printenv DATABASE_URI)
+   docker run --rm --network "$NET" -e DATABASE_URI -e MEDIA_BASE_URL=https://media.thepromptgalaxy.com \
+     tpg-migrator:release node --import tsx scripts/cms/cutover.ts
+   unset DATABASE_URI
+   ```
+
+   Continue only if it ends with `VERIFY_OK` and `CUTOVER_OK`, and the `media files` line says `ok`.
+
+3. On the owner's OK, merge the release branch into `coolify`. It deploys.
+
+## After
+
+- [ ] Home, a prompt page, `/tool/chatgpt/`, `/api/v1/prompts/` and `/sitemap.xml` answer.
+- [ ] Both admin accounts sign in at `/admin/`.
+- [ ] One image uploads and loads from the media domain.
+- [ ] A message sent from `/contact/` appears in the inbox.
+
+## Rolling back
+
+Redeploy the previous commit. Payload's tables are exactly as they were. Anything edited in the new
+admin after cutover is not in the old one, so hold big imports until you are satisfied.

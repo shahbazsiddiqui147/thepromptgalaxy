@@ -190,7 +190,7 @@ export async function PromptView({ prompt, preview = false }: { prompt: PromptRe
         <div className="page-pad" style={{ paddingBottom: 32, maxWidth: 760 }}>
           <h2 style={{ fontSize: 28 }}>{prompt.articleHeading}</h2>
           {/* Written by admins only, and sanitised before it is stored (lib/admin/sanitize.ts). */}
-          {prompt.articleHtml && <div className="payload-richtext" dangerouslySetInnerHTML={{ __html: prompt.articleHtml }} />}
+          {prompt.articleHtml && <div className="article-body" dangerouslySetInnerHTML={{ __html: prompt.articleHtml }} />}
         </div>
       )}
 

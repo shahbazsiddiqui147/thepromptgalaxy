@@ -5,8 +5,6 @@ import { getCurrentCustomer } from '@/lib/customerAuth'
 // Small endpoint for the client-side "personalized island" pattern: the prompt
 // page is rendered without knowing the visitor, and a client component asks
 // here after loading whether they are signed in and what they have saved.
-//
-// This static path is resolved ahead of Payload's catch-all /api/[...slug].
 
 export async function GET() {
   const customer = await getCurrentCustomer()

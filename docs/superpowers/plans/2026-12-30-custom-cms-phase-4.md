@@ -51,8 +51,10 @@ No schema change: `contact_messages`, `prompt_submissions` and `submission_image
 
 ## To do at cutover
 
+The full list is in [the go-live checklist](../../go-live-checklist.md).
+
 - `SESSION_SECRET` (32 characters or more) in Coolify.
 - When Cloudflare's proxy is turned on, set `TRUST_CF_CONNECTING_IP=true`, or every visitor behind one
   Cloudflare edge shares a limit.
-- The domain has no mail records, so `hello@` and `privacy@` were removed. Add them back if mail is
-  set up.
+- `hello@` and `privacy@` were removed for want of mail records, then put back when the owner set up
+  Cloudflare Email Routing. Do not deploy before the forwarding test has passed.

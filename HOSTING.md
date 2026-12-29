@@ -1,6 +1,6 @@
 # Hosting: thepromptgalaxy.com
 
-thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify v4) at **77.216.249.58**. It moved from Vercel on Dec 13, 2026.
+thepromptgalaxy.com (Next.js 16, with its own admin and database layer) runs on the Contabo VPS (Coolify v4) at **77.216.249.58**. It moved from Vercel on Dec 13, 2026.
 
 ## Where it runs
 
@@ -38,7 +38,7 @@ thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify
 | Name | Purpose |
 | --- | --- |
 | `DATABASE_URI` | Internal URL of thepromptgalaxy-db |
-| `PAYLOAD_SECRET` | Signs Payload and customer login tokens. **Regenerated on Dec 13, 2026**, because the stored Vercel value wasn't available. Anyone signed in before then had to sign in again; passwords are unaffected. |
+| `SESSION_SECRET` | Signs the admin's sign-in cookie and scrambles the addresses kept for form limits. 32 random characters or more. |
 | `R2_ENDPOINT` | S3 API endpoint of the R2 account, `https://<account-id>.r2.cloudflarestorage.com` (no bucket name at the end). |
 | `R2_BUCKET` | `tpg-media` |
 | `R2_ACCESS_KEY_ID` | R2 API token, Object Read & Write, limited to that bucket. |
@@ -48,11 +48,11 @@ thepromptgalaxy.com (Next.js 16 + Payload 3.85) runs on the Contabo VPS (Coolify
 | `MIN_APP_VERSION` | Optional. Oldest mobile app version the API reports as supported. |
 | `API_MAINTENANCE` | Optional. `true` makes `/api/v1/meta/` report maintenance. |
 | `API_RATE_LIMIT_PER_MINUTE` | Optional. Per-IP limit on `/api/v1`, default 300. |
-| `TRUST_CF_CONNECTING_IP` | Optional. Set `true` only once Cloudflare proxies the site, so the rate limit sees real client addresses. |
+| `TRUST_CF_CONNECTING_IP` | Set `true` only once Cloudflare proxies the site, so the API, sign-in and form limits see real visitor addresses. While it does not, leave it unset: the header could be forged. |
 
 `SITE_URL` is hard-coded to `https://thepromptgalaxy.com` in `src/lib/siteIndex.ts`.
 
-The build needs no secrets. The Dockerfile sets placeholders for the build stage only.
+The build needs no secrets and no database. `PAYLOAD_SECRET` is unused by this code; keep it in Coolify until Payload's tables are dropped, so rolling back still works.
 
 ## Media
 
@@ -66,7 +66,7 @@ Read-only, under `/api/v1/`: `meta`, `tools`, `styles`, `categories`, `prompts`,
 
 ## Schema
 
-Migrations are in `src/migrations/`. Production has not been migrated yet. See `docs/migration-test-runbook.md` before any schema change.
+The app's tables are in the Postgres schema `cms`, defined in `src/db/schema.ts`. After a change, run `pnpm cms:generate`, commit the SQL in `src/db/migrations/`, back up, then apply it with the migrator image (see the Dockerfile). The tables Payload used are still in `public` until the clean-up. Going live: [docs/go-live-checklist.md](docs/go-live-checklist.md).
 
 ## Database
 
@@ -87,7 +87,12 @@ No scheduled backups are configured yet. Add one in Coolify under thepromptgalax
 
 ## Admin
 
-- Payload admin: `https://thepromptgalaxy.com/admin/`. Studio dashboard: `/dashboard/login/`.
+- `https://thepromptgalaxy.com/admin/` (`/dashboard/` redirects there).
+- Locked out: in the app container run `node scripts/admin-password.mjs` to list the accounts, then again with an email address to set a new password.
+
+## Email
+
+`hello@` and `privacy@thepromptgalaxy.com` are forwarded by Cloudflare Email Routing. The site sends no email; contact messages and prompt submissions are read in the admin inbox.
 
 ## DNS (Cloudflare, randy/ulla.ns.cloudflare.com)
 

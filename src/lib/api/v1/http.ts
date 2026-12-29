@@ -1,5 +1,5 @@
 // Shared response handling for /api/v1: JSON, caching, ETag, errors, CORS and a
-// basic per-IP rate limit. No Payload imports, so it can be tested on its own.
+// basic per-IP rate limit. No framework imports, so it can be tested on its own.
 import { createHash } from 'node:crypto'
 
 export class ApiError extends Error {
