@@ -1,0 +1,172 @@
+[
+  {
+    "input": "My Photo (1).png",
+    "filename": "My Photo (1).webp",
+    "mimeType": "image/webp",
+    "width": 1536,
+    "height": 1024,
+    "thumbnail": {
+      "filename": "My Photo (1)-400x267.webp",
+      "width": 400,
+      "height": 267
+    },
+    "card": {
+      "filename": "My Photo (1)-800x533.webp",
+      "width": 800,
+      "height": 533
+    }
+  },
+  {
+    "input": "small.png",
+    "filename": "small.webp",
+    "mimeType": "image/webp",
+    "width": 300,
+    "height": 375,
+    "thumbnail": {
+      "filename": "small-300x375.webp",
+      "width": 300,
+      "height": 375
+    },
+    "card": {
+      "filename": "small-300x375.webp",
+      "width": 300,
+      "height": 375
+    }
+  },
+  {
+    "input": "sideways.jpg",
+    "filename": "sideways.webp",
+    "mimeType": "image/webp",
+    "width": 2000,
+    "height": 3000,
+    "thumbnail": {
+      "filename": "sideways-400x600.webp",
+      "width": 400,
+      "height": 600
+    },
+    "card": {
+      "filename": "sideways-800x1200.webp",
+      "width": 800,
+      "height": 1200
+    }
+  },
+  {
+    "input": "wide.jpeg",
+    "filename": "wide.webp",
+    "mimeType": "image/webp",
+    "width": 2000,
+    "height": 500,
+    "thumbnail": {
+      "filename": "wide-400x100.webp",
+      "width": 400,
+      "height": 100
+    },
+    "card": {
+      "filename": "wide-800x200.webp",
+      "width": 800,
+      "height": 200
+    }
+  },
+  {
+    "input": "My Photo (1).png",
+    "filename": "My Photo (1)-1.webp",
+    "mimeType": "image/webp",
+    "width": 1024,
+    "height": 1280,
+    "thumbnail": {
+      "filename": "My Photo (1)-1-400x500.webp",
+      "width": 400,
+      "height": 500
+    },
+    "card": {
+      "filename": "My Photo (1)-1-800x1000.webp",
+      "width": 800,
+      "height": 1000
+    }
+  },
+  {
+    "input": "My Photo (1).webp",
+    "filename": "My Photo (1)-2.webp",
+    "mimeType": "image/webp",
+    "width": 500,
+    "height": 500,
+    "thumbnail": {
+      "filename": "My Photo (1)-2-400x400.webp",
+      "width": 400,
+      "height": 400
+    },
+    "card": {
+      "filename": "My Photo (1)-2-500x500.webp",
+      "width": 500,
+      "height": 500
+    }
+  },
+  {
+    "input": "korean: drama? \"winter\".v2.jpg",
+    "filename": "korean drama winter.v2.webp",
+    "mimeType": "image/webp",
+    "width": 900,
+    "height": 900,
+    "thumbnail": {
+      "filename": "korean drama winter.v2-400x400.webp",
+      "width": 400,
+      "height": 400
+    },
+    "card": {
+      "filename": "korean drama winter.v2-800x800.webp",
+      "width": 800,
+      "height": 800
+    }
+  },
+  {
+    "input": "shot-9.png",
+    "filename": "shot-9.webp",
+    "mimeType": "image/webp",
+    "width": 450,
+    "height": 450,
+    "thumbnail": {
+      "filename": "shot-9-400x400.webp",
+      "width": 400,
+      "height": 400
+    },
+    "card": {
+      "filename": "shot-9-450x450.webp",
+      "width": 450,
+      "height": 450
+    }
+  },
+  {
+    "input": "shot-9.png",
+    "filename": "shot-10.webp",
+    "mimeType": "image/webp",
+    "width": 450,
+    "height": 450,
+    "thumbnail": {
+      "filename": "shot-10-400x400.webp",
+      "width": 400,
+      "height": 400
+    },
+    "card": {
+      "filename": "shot-10-450x450.webp",
+      "width": 450,
+      "height": 450
+    }
+  },
+  {
+    "input": "moving.gif",
+    "filename": "moving.webp",
+    "mimeType": "image/webp",
+    "width": 600,
+    "height": 400,
+    "thumbnail": {
+      "filename": "moving-400x267.webp",
+      "width": 400,
+      "height": 267
+    },
+    "card": {
+      "filename": "moving-600x400.webp",
+      "width": 600,
+      "height": 400
+    }
+  }
+]

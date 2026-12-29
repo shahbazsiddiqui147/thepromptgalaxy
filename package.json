@@ -23,9 +23,11 @@
     "cms:copy": "node --import tsx scripts/cms/copy.ts",
     "cms:verify": "node --import tsx scripts/cms/verify.ts",
     "cms:compare": "node --import tsx scripts/cms/compare.ts",
-    "test:db": "node --import tsx --test --test-concurrency=1 \"tests/cms/*.test.ts\""
+    "test:db": "node --import tsx --test --test-concurrency=1 \"tests/cms/*.test.ts\"",
+    "cms:reset-admin": "node scripts/admin-password.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1196.0",
     "@payloadcms/db-postgres": "3.85.2",
     "@payloadcms/next": "3.85.2",
     "@payloadcms/richtext-lexical": "3.85.2",
@@ -40,6 +42,8 @@
     "pg": "8.20.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
+    "sanitize-filename": "1.6.3",
+    "sanitize-html": "2.19.0",
     "sharp": "0.35.3",
     "zod": "4.4.3"
   },
@@ -48,6 +52,7 @@
     "@types/pg": "8.20.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/sanitize-html": "2.16.2",
     "drizzle-kit": "0.31.7",
     "eslint": "^9.16.0",
     "eslint-config-next": "16.2.10",

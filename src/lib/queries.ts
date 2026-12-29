@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { and, asc, count, desc, eq, exists, ilike, inArray, or, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, ilike, inArray, or, type SQL, type AnyColumn } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { adSettings, categories, contentTypes, media, prompts, promptTools, savedPrompts, siteSettings, styles, tools } from '@/db/schema'
 import { findPublished } from './content/prompts'
@@ -128,7 +128,7 @@ export const getPromptBySlug = cache(async (slug: string): Promise<PromptRecord 
 })
 
 /** Every space-separated word must appear, in any order, ignoring case. */
-export function containsWords(column: typeof prompts.title | typeof prompts.blurb, query: string): SQL {
+export function containsWords(column: AnyColumn, query: string): SQL {
   const escape = (word: string) => word.replace(/[%_\\]/g, '\\$&')
   return and(...query.split(' ').map((word) => ilike(column, `%${escape(word)}%`)))!
 }

@@ -6,11 +6,10 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, asc, eq, lte, max, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { customers, customerSessions, prompts, savedPrompts } from '@/db/schema'
+import { claimAttempt } from './auth/lockout'
 import { hashPassword, verifyPassword } from './auth/password'
 
 export const SESSION_SECONDS = 7200
-const MAX_ATTEMPTS = 5
-const LOCK_MS = 10 * 60_000
 
 export type Customer = { id: number; name: string; email: string }
 
@@ -33,17 +32,8 @@ export async function authenticate(email: string, password: string, now = new Da
   const db = getDb()
   const [account] = await db.select().from(customers).where(byEmail(email))
   if (!account) return null
-  if (account.lockedUntil && account.lockedUntil > now) return null
-
-  if (!(await verifyPassword(password, account.passwordHash))) {
-    // A lock that has run out starts a fresh count.
-    const attempts = (account.lockedUntil ? 0 : account.failedAttempts) + 1
-    await db
-      .update(customers)
-      .set({ failedAttempts: attempts, lockedUntil: attempts >= MAX_ATTEMPTS ? new Date(now.getTime() + LOCK_MS) : null })
-      .where(eq(customers.id, account.id))
-    return null
-  }
+  if (!(await claimAttempt(customers, account.id, now))) return null
+  if (!(await verifyPassword(password, account.passwordHash))) return null
 
   // Accounts copied from Payload move to the current hash at their first sign-in.
   const rehash = account.passwordHash.startsWith('scrypt$') ? {} : { passwordHash: await hashPassword(password) }

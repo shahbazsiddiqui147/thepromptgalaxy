@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { slugify } from '@/lib/autoSlug'
+import { slugify } from '@/lib/slug'
 
 export function SlugMirror({ sourceId, saved }: { sourceId: string; saved?: string | null }) {
   const [preview, setPreview] = useState(saved || '')
