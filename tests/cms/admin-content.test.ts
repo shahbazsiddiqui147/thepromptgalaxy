@@ -10,6 +10,7 @@ import { sanitizeRichText } from '@/lib/admin/sanitize'
 import * as settings from '@/lib/admin/settings'
 import * as taxonomy from '@/lib/admin/taxonomy'
 import * as auth from '@/lib/admin/auth'
+import { findForPreview } from '@/lib/content/prompts'
 import * as q from '@/lib/queries'
 import { ADMIN_PASSWORD, seedPayload } from './fixtures'
 import { createTestDatabase, rows } from './helpers'
@@ -240,4 +241,11 @@ test('visitor accounts are listed with what they saved', async () => {
   assert.equal(list.docs[0].savedCount, 2)
   const one = await people.getCustomer(7)
   assert.deepEqual(one!.saved.map((prompt) => prompt.id), [11, 10])
+})
+
+test('the admin can preview a draft that the site cannot see', async () => {
+  const draft = await promptAdmin.savePrompt(null, form({ title: 'Only Preview', coverMediaId: 1 }), 'draft')
+  assert.equal((await findForPreview(draft.id))!.title, 'Only Preview')
+  assert.equal(await q.getPromptBySlug(draft.slug), null)
+  assert.equal(await findForPreview(999999), null)
 })

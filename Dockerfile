@@ -41,6 +41,8 @@ ENV DATABASE_URI=postgresql://build:build@127.0.0.1:1/build \
 # config through its CLI, which can hang or silently do nothing on the server.
 # After changing a collection or global, run `pnpm generate:types` and commit it.
 RUN test -s src/payload-types.ts && pnpm test:access && pnpm test:api && pnpm exec next build --webpack
+# The password reset script runs in the final image and needs the pg driver there.
+RUN cd .next/standalone && node -e "require.resolve('pg')"
 # The repo has no public/ folder; make sure the copy in the runner stage has a source.
 RUN mkdir -p public
 
@@ -72,6 +74,8 @@ RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Locked out of /admin/? In the container: node scripts/admin-password.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/admin-password.mjs ./scripts/admin-password.mjs
 # Writable folder for Next's image-optimisation and fetch cache.
 # images/ exists in the image so a volume mounted there inherits nextjs ownership.
 RUN mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache

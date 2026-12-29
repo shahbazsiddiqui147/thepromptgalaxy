@@ -23,7 +23,7 @@ on the `cms` tables. Nothing is deployed.
 | `src/lib/auth/lockout.ts` | One atomic lockout, used by admin and visitor sign-in |
 | `src/lib/admin/{auth,cookie,session,origin,errors}.ts` | Sign-in, per-address limit, signed cookie, sessions, same-origin check |
 | `src/lib/media/{names,process,store,library}.ts` | Payload-compatible naming and sizes, R2 or local folder, library |
-| `src/lib/admin/{prompts,taxonomy,people,settings,overview,sanitize,import}.ts` | Data rules. No Next imports, so tests can call them |
+| `src/lib/admin/{prompts,taxonomy,people,settings,sanitize,import}.ts` | Data rules. No Next imports, so tests can call them |
 | `src/lib/admin/actions/*.ts` | Server actions: check the session, call the data rules, revalidate |
 | `src/app/(admin)/**` | Screens, moved from `(dashboard)`; upload and import route handlers |
 | `src/components/dashboard/**` | Existing components, re-wired |
@@ -50,11 +50,23 @@ Removed: `src/app/(payload)` (its `/admin` collides with ours), `src/app/(dashbo
 
 ## Tasks
 
-- [ ] Sign-in: lockout, admin auth and sessions, cookie, origin check, reset script
-- [ ] Images: names and sizes checked against Payload's own output, store, library
-- [ ] Data rules: sanitiser, prompts, taxonomy, people, settings, counts
-- [ ] Import: plan and apply
-- [ ] Screens, actions, route handlers, `/dashboard/` redirects, draft preview, chains
-- [ ] All suites, type check, build, public site unchanged, click through in a browser
-- [ ] Reset script inside the production image
-- [ ] Commit, push `feat/custom-cms`, report with screenshots
+- [x] Sign-in: lockout, admin auth and sessions, cookie, origin check, reset script
+- [x] Images: names and sizes checked against Payload's own output, store, library
+- [x] Data rules: sanitiser, prompts, taxonomy, people, settings, counts
+- [x] Import: plan and apply
+- [x] Screens, actions, route handlers, `/dashboard/` redirects, draft preview, chains
+- [x] All suites, type check, build, public site unchanged, click through in a browser
+- [x] Reset script inside the production image
+- [x] Commit, push `feat/custom-cms`, report with screenshots
+
+## Found during the click-through
+
+- **A save could stay on "Saving…" although it had worked.** A server action that redirects without
+  revalidating anything left Next 16.2's router stuck, about half the time, on the two admin-account
+  actions. Both now call `revalidatePath('/admin', 'layout')`: 16 of 16 saves completed. Give any new
+  redirecting action a revalidation (or a cookie change).
+- React 19 resets a form after every submit, which would discard typed values when a save is refused.
+  The forms cancel the reset.
+- Enter in a one-line box would have saved a prompt, live if published. The editor ignores it.
+- One image in ten differs from Payload's thumbnail by 2 bytes (at most 4 levels in a pixel). Names,
+  sizes and types match for all ten inputs.

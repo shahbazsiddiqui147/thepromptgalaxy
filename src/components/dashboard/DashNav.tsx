@@ -8,32 +8,35 @@ const GROUPS: { label: string; items: { href: string; label: string }[] }[] = [
   {
     label: 'Library',
     items: [
-      { href: '/dashboard/', label: 'Home' },
-      { href: '/dashboard/prompts/', label: 'Prompts' },
-      { href: '/dashboard/media/', label: 'Media' },
+      { href: '/admin/', label: 'Home' },
+      { href: '/admin/prompts/', label: 'Prompts' },
+      { href: '/admin/chains/', label: 'Chains' },
+      { href: '/admin/media/', label: 'Media' },
+      { href: '/admin/import/', label: 'Import' },
     ],
   },
   {
     label: 'Taxonomy',
     items: [
-      { href: '/dashboard/subjects/', label: 'Subjects' },
-      { href: '/dashboard/art-styles/', label: 'Art styles' },
-      { href: '/dashboard/tools/', label: 'Tools' },
-      { href: '/dashboard/content-types/', label: 'Content types' },
+      { href: '/admin/subjects/', label: 'Subjects' },
+      { href: '/admin/art-styles/', label: 'Art styles' },
+      { href: '/admin/tools/', label: 'Tools' },
+      { href: '/admin/content-types/', label: 'Content types' },
     ],
   },
   {
     label: 'People',
     items: [
-      { href: '/dashboard/customers/', label: 'Customers' },
-      { href: '/dashboard/users/', label: 'Users' },
+      { href: '/admin/customers/', label: 'Customers' },
+      { href: '/admin/users/', label: 'Users' },
+      { href: '/admin/password/', label: 'My password' },
     ],
   },
   {
     label: 'Settings',
     items: [
-      { href: '/dashboard/site-settings/', label: 'Site settings' },
-      { href: '/dashboard/ad-settings/', label: 'Ad settings' },
+      { href: '/admin/site-settings/', label: 'Site settings' },
+      { href: '/admin/ad-settings/', label: 'Ad settings' },
     ],
   },
 ]
@@ -46,7 +49,7 @@ function normalize(path: string): string {
 function isActive(pathname: string, href: string): boolean {
   const current = normalize(pathname)
   const target = normalize(href)
-  if (target === '/dashboard') return current === '/dashboard'
+  if (target === '/admin') return current === '/admin'
   return current === target || current.startsWith(`${target}/`)
 }
 
@@ -83,7 +86,7 @@ export function DashNav() {
   }, [])
 
   return (
-    <nav className="dash-nav" aria-label="Dashboard">
+    <nav className="dash-nav" aria-label="Admin">
       {GROUPS.map((group) => (
         <div key={group.label} className="dash-nav-group">
           <p className="dash-nav-label">{group.label}</p>

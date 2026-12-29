@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
       }
     : {}),
   trailingSlash: true,
+  // The admin moved; old bookmarks keep working.
+  async redirects() {
+    return [
+      { source: '/dashboard', destination: '/admin/', permanent: false },
+      { source: '/dashboard/:path+', destination: '/admin/:path+/', permanent: false },
+    ]
+  },
   // Every request waits for the title, description and robots tags, so they are always in <head>.
   // Streamed, they can arrive in <body> whenever a page renders faster than its metadata.
   htmlLimitedBots: /.*/,

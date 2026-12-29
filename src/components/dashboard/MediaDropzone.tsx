@@ -53,7 +53,7 @@ export function MediaDropzone() {
     >
       <p>{busy ? status : 'Drop images here, or choose files'}</p>
       <p className="dash-hint">
-        Uploads go through Payload, so images are resized to WebP.
+        Images are converted to WebP with 400px and 800px copies. Up to 20 MB each.
       </p>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => inputRef.current?.click()}>
         Choose images

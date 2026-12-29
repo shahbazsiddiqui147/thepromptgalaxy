@@ -1,6 +1,6 @@
 /**
- * Loads published prompts with everything attached. Every read goes through
- * here and always filters on status, so a draft cannot reach the public site.
+ * Loads prompts with everything attached. Every public read goes through
+ * findPublished, which always filters on status, so a draft cannot reach the site.
  */
 import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
@@ -24,7 +24,18 @@ import type { PromptRecord } from './types'
 
 const newestFirst = [desc(prompts.createdAt), desc(prompts.id)]
 
-export async function findPublished(options: { where?: SQL; orderBy?: SQL[]; limit?: number } = {}): Promise<PromptRecord[]> {
+type Options = { where?: SQL; orderBy?: SQL[]; limit?: number }
+
+export function findPublished(options: Options = {}): Promise<PromptRecord[]> {
+  return load({ ...options, where: and(eq(prompts.status, 'published'), options.where) })
+}
+
+/** Draft or published, for the admin's preview only. Never use this on a public page. */
+export async function findForPreview(id: number): Promise<PromptRecord | null> {
+  return (await load({ where: eq(prompts.id, id), limit: 1 }))[0] ?? null
+}
+
+async function load(options: Options): Promise<PromptRecord[]> {
   const db = getDb()
   const cover = alias(media, 'cover')
   const reference = alias(media, 'reference')
@@ -46,7 +57,7 @@ export async function findPublished(options: { where?: SQL; orderBy?: SQL[]; lim
     .leftJoin(cover, eq(cover.id, prompts.coverMediaId))
     .leftJoin(reference, eq(reference.id, prompts.referenceMediaId))
     .leftJoin(users, eq(users.id, prompts.verifiedBy))
-    .where(and(eq(prompts.status, 'published'), options.where))
+    .where(options.where)
     .orderBy(...(options.orderBy ?? newestFirst))
 
   const rows = await (options.limit === undefined ? query : query.limit(options.limit))
@@ -81,9 +92,9 @@ export async function findPublished(options: { where?: SQL; orderBy?: SQL[]; lim
     return {
       id: prompt.id,
       title: prompt.title,
-      // Non-null for published rows: the prompts_published_complete check.
-      slug: prompt.slug!,
-      publishedAt: prompt.publishedAt!.toISOString(),
+      // Both are set on every published row (the prompts_published_complete check); a draft may lack them.
+      slug: prompt.slug ?? '',
+      publishedAt: (prompt.publishedAt ?? prompt.createdAt).toISOString(),
       blurb: prompt.blurb ?? '',
       category: toCategory(category),
       style: toStyle(style),

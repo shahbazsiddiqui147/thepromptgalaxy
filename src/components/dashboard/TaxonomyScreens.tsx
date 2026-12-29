@@ -1,12 +1,18 @@
 import Link from 'next/link'
-import { deleteTaxonomy, saveTaxonomy, type TaxonomyKind } from '@/lib/dashboard/actions/records'
-import { dashboardContext, findOrNotFound, formatWhen, one, readPage } from '@/lib/dashboard/http'
+import { notFound } from 'next/navigation'
+import { deleteTaxonomy, saveTaxonomy } from '@/lib/admin/actions/records'
+import { one, type SearchParams } from '@/lib/admin/http'
+import { requireAdmin } from '@/lib/admin/session'
+import * as taxonomy from '@/lib/admin/taxonomy'
+import type { TaxonomyKind, TaxonomyRecord } from '@/lib/admin/taxonomy'
+import { getDb } from '@/db/client'
+import { media } from '@/db/schema'
+import { eq } from 'drizzle-orm'
+import { toCard } from '@/lib/media/library'
 import { ImagePicker } from '@/components/dashboard/ImagePicker'
-import { Pager } from '@/components/dashboard/Pager'
 import { StringList } from '@/components/dashboard/fields'
 import { ActionForm, ConfirmForm, SavedNote, SubmitButton } from '@/components/dashboard/ui'
 import type { UploadedMedia } from '@/components/dashboard/uploadMedia'
-import type { ArtStyle, ContentType, Media, Subject, Tool } from '@/payload-types'
 
 const META: Record<TaxonomyKind, { title: string; singular: string; hint: string }> = {
   subjects: { title: 'Subjects', singular: 'Subject', hint: 'Name, description, color, order, and icon.' },
@@ -15,40 +21,18 @@ const META: Record<TaxonomyKind, { title: string; singular: string; hint: string
   'content-types': { title: 'Content types', singular: 'Content type', hint: 'Name, order, and whether prompts of this type use steps.' },
 }
 
-function iconOf(value: number | Media | null | undefined): UploadedMedia | null {
-  if (!value || typeof value !== 'object') return null
-  return {
-    id: value.id,
-    alt: value.alt,
-    filename: value.filename ?? null,
-    url: value.url ?? null,
-    thumb: value.sizes?.thumbnail?.url || value.url || null,
-  }
+async function iconOf(id: number | null): Promise<UploadedMedia | null> {
+  if (!id) return null
+  const [row] = await getDb().select().from(media).where(eq(media.id, id))
+  return row ? toCard(row) : null
 }
 
-export async function TaxonomyList({
-  kind,
-  searchParams,
-}: {
-  kind: TaxonomyKind
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export async function TaxonomyList({ kind, searchParams }: { kind: TaxonomyKind; searchParams: SearchParams }) {
   const meta = META[kind]
   const params = await searchParams
-  const q = one(params.q).trim()
-  const page = readPage(params.page)
-  const { payload, user } = await dashboardContext()
-  const result = await payload.find({
-    collection: kind,
-    where: q ? { name: { contains: q } } : undefined,
-    page,
-    limit: 40,
-    depth: 0,
-    sort: 'sortOrder',
-    user,
-    overrideAccess: false,
-  })
-  const href = `/dashboard/${kind}/`
+  await requireAdmin()
+  const rows = await taxonomy.list(kind)
+  const href = `/admin/${kind}/`
 
   return (
     <>
@@ -56,82 +40,53 @@ export async function TaxonomyList({
         <div>
           <p className="dash-kicker">Taxonomy</p>
           <h1>{meta.title}</h1>
-          <p className="dash-lead">{meta.hint} Slugs are generated from the name on save.</p>
+          <p className="dash-lead">{meta.hint}</p>
         </div>
         <Link className="btn btn-primary" href={`${href}new/`}>
           New {meta.singular.toLowerCase()}
         </Link>
       </header>
       <SavedNote deleted={one(params.deleted)} />
-      <form className="dash-filters" method="get" action={href}>
-        <input id="dash-search" className="input" name="q" defaultValue={q} placeholder="Search names" aria-label="Search names" />
-        <button className="btn btn-secondary" type="submit">
-          Search
-        </button>
-      </form>
       <div className="dash-table-wrap">
         <table className="dash-table">
           <thead>
             <tr>
               <th>Name</th>
               <th>Slug</th>
-              <th>Detail</th>
-              <th>Updated</th>
+              <th>Order</th>
+              <th>Prompts</th>
             </tr>
           </thead>
           <tbody>
-            {result.docs.length === 0 ? (
+            {rows.length === 0 ? (
               <tr>
                 <td colSpan={4}>Nothing here yet.</td>
               </tr>
             ) : (
-              result.docs.map((doc) => {
-                const row = doc as Subject | ArtStyle | Tool | ContentType
-                const detail =
-                  kind === 'tools'
-                    ? `${(row as Tool).vendor || '—'} · ${(row as Tool).active === false ? 'Hidden' : 'Active'}`
-                    : kind === 'content-types'
-                      ? (row as ContentType).usesSteps
-                        ? 'Uses steps'
-                        : 'Single prompt'
-                      : (row as Subject).colorHex || '—'
-                return (
-                  <tr key={row.id}>
-                    <td data-label="Name">
-                      <Link href={`${href}${row.id}/`}>{row.name}</Link>
-                    </td>
-                    <td data-label="Slug">{row.slug || '—'}</td>
-                    <td data-label="Detail">{detail}</td>
-                    <td data-label="Updated">{formatWhen(row.updatedAt)}</td>
-                  </tr>
-                )
-              })
+              rows.map((row) => (
+                <tr key={row.id}>
+                  <td data-label="Name">
+                    <Link href={`${href}${row.id}/`}>{row.name}</Link>
+                  </td>
+                  <td data-label="Slug">{row.slug}</td>
+                  <td data-label="Order">{row.sortOrder}</td>
+                  <td data-label="Prompts">{row.promptCount}</td>
+                </tr>
+              ))
             )}
           </tbody>
         </table>
       </div>
-      <Pager page={result.page ?? 1} totalPages={result.totalPages} totalDocs={result.totalDocs} pathname={href} params={{ q }} />
     </>
   )
 }
 
-export async function TaxonomyEditor({
-  kind,
-  id,
-  searchParams,
-}: {
-  kind: TaxonomyKind
-  id?: number
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export async function TaxonomyEditor({ kind, id, searchParams }: { kind: TaxonomyKind; id?: number; searchParams: SearchParams }) {
   const meta = META[kind]
   const params = await searchParams
-  const { payload, user } = await dashboardContext()
-  const doc = id
-    ? ((await findOrNotFound(() =>
-        payload.findByID({ collection: kind, id, depth: 1, user, overrideAccess: false }),
-      )) as Subject | ArtStyle | Tool | ContentType)
-    : null
+  await requireAdmin()
+  const doc = id ? ((await taxonomy.get(kind, id)) ?? notFound()) : null
+  const icon = kind === 'subjects' ? await iconOf(doc?.iconMediaId ?? null) : null
 
   return (
     <>
@@ -139,26 +94,29 @@ export async function TaxonomyEditor({
         <div>
           <p className="dash-kicker">{meta.title}</p>
           <h1>{doc ? doc.name : `New ${meta.singular.toLowerCase()}`}</h1>
-          {doc?.slug ? <p className="dash-lead">Slug: {doc.slug}</p> : null}
+          {doc ? <p className="dash-lead">Slug: {doc.slug}</p> : null}
         </div>
-        <Link href={`/dashboard/${kind}/`}>All {meta.title.toLowerCase()}</Link>
+        <Link href={`/admin/${kind}/`}>All {meta.title.toLowerCase()}</Link>
       </header>
-      <SavedNote saved={one(params.saved)} error={one(params.error)} />
-      <ActionForm action={saveTaxonomy} className="dash-stack dash-panel" formKey={doc?.updatedAt ?? 'new'}>
+      <SavedNote saved={one(params.saved)} />
+      <ActionForm action={saveTaxonomy} className="dash-stack dash-panel" formKey={doc ? `${doc.id}-${doc.slug}` : 'new'}>
         <input type="hidden" name="kind" value={kind} />
         {doc ? <input type="hidden" name="id" value={doc.id} /> : null}
         <div className="field">
           <label htmlFor="tax-name">Name</label>
           <input id="tax-name" className="input" name="name" defaultValue={doc?.name ?? ''} required />
-          <p className="dash-hint">The slug is rewritten from this name when you save.</p>
+          <p className="dash-hint">
+            {doc?.slugLocked
+              ? 'A published prompt uses this, so its address stays the same when you rename it.'
+              : 'The slug follows this name until a published prompt uses it.'}
+          </p>
         </div>
-        {kind === 'subjects' ? <SubjectFields doc={doc as Subject | null} /> : null}
-        {kind === 'art-styles' ? <StyleFields doc={doc as ArtStyle | null} /> : null}
-        {kind === 'tools' ? <ToolFields doc={doc as Tool | null} /> : null}
-        {kind === 'content-types' ? <TypeFields doc={doc as ContentType | null} /> : null}
+        {kind === 'subjects' ? <SubjectFields doc={doc} icon={icon} /> : null}
+        {kind === 'art-styles' ? <StyleFields doc={doc} /> : null}
+        {kind === 'tools' ? <ToolFields doc={doc} /> : null}
+        {kind === 'content-types' ? <TypeFields doc={doc} /> : null}
         <div className="dash-inline">
           <SubmitButton>Save</SubmitButton>
-          {doc ? <a className="btn btn-secondary" href={`/admin/collections/${kind}/${doc.id}`}>Open in Payload</a> : null}
         </div>
       </ActionForm>
       {doc ? (
@@ -170,7 +128,7 @@ export async function TaxonomyEditor({
   )
 }
 
-function SubjectFields({ doc }: { doc: Subject | null }) {
+function SubjectFields({ doc, icon }: { doc: TaxonomyRecord | null; icon: UploadedMedia | null }) {
   return (
     <>
       <div className="field">
@@ -187,12 +145,12 @@ function SubjectFields({ doc }: { doc: Subject | null }) {
           <input id="tax-order" className="input" name="sortOrder" type="number" defaultValue={doc?.sortOrder ?? 0} />
         </div>
       </div>
-      <ImagePicker label="Icon" hint="Optional. Shown with the subject." name="icon" initial={iconOf(doc?.icon)} />
+      <ImagePicker label="Icon" hint="Optional. Shown with the subject." name="icon" initial={icon} />
     </>
   )
 }
 
-function StyleFields({ doc }: { doc: ArtStyle | null }) {
+function StyleFields({ doc }: { doc: TaxonomyRecord | null }) {
   return (
     <>
       <div className="dash-split">
@@ -205,13 +163,13 @@ function StyleFields({ doc }: { doc: ArtStyle | null }) {
           <input id="style-order" className="input" name="sortOrder" type="number" defaultValue={doc?.sortOrder ?? 0} />
         </div>
       </div>
-      <StringList name="helps" label="Helps" hint="Words that work well for this style." initial={(doc?.wordChoiceGuide?.helps ?? []).map((row) => row.word || '').filter(Boolean)} />
-      <StringList name="hurts" label="Hurts" hint="Words that fight this style." initial={(doc?.wordChoiceGuide?.hurts ?? []).map((row) => row.word || '').filter(Boolean)} />
+      <StringList name="helps" label="Helps" hint="Words that work well for this style." initial={doc?.helps ?? []} />
+      <StringList name="hurts" label="Hurts" hint="Words that fight this style." initial={doc?.hurts ?? []} />
     </>
   )
 }
 
-function ToolFields({ doc }: { doc: Tool | null }) {
+function ToolFields({ doc }: { doc: TaxonomyRecord | null }) {
   return (
     <>
       <div className="dash-split">
@@ -225,7 +183,7 @@ function ToolFields({ doc }: { doc: Tool | null }) {
         </div>
       </div>
       <label className="dash-check">
-        <input type="checkbox" name="supportsReferenceImage" defaultChecked={doc ? doc.supportsReferenceImage !== false : true} />
+        <input type="checkbox" name="supportsReferenceImage" defaultChecked={doc?.supportsReferenceImage ?? true} />
         Supports a reference image
       </label>
       <label className="dash-check">
@@ -233,14 +191,14 @@ function ToolFields({ doc }: { doc: Tool | null }) {
         Supports chains
       </label>
       <label className="dash-check">
-        <input type="checkbox" name="active" defaultChecked={doc ? doc.active !== false : true} />
+        <input type="checkbox" name="active" defaultChecked={doc?.active ?? true} />
         Active in filters
       </label>
     </>
   )
 }
 
-function TypeFields({ doc }: { doc: ContentType | null }) {
+function TypeFields({ doc }: { doc: TaxonomyRecord | null }) {
   return (
     <>
       <div className="field">

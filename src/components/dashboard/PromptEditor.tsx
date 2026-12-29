@@ -1,50 +1,22 @@
 'use client'
 
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { slugify } from '@/lib/autoSlug'
-import { savePrompt, type SavePromptState } from '@/lib/dashboard/actions/prompts'
-import { searchPrompts } from '@/lib/dashboard/actions/records'
-import { htmlToLexical } from '@/components/dashboard/htmlToLexical'
+import { slugify } from '@/lib/slug'
+import { deletePromptAction, savePromptAction, searchPrompts, type SavePromptState } from '@/lib/admin/actions/prompts'
+import type { LoadedPrompt, Rating } from '@/lib/admin/prompts'
 import { ImagePicker } from '@/components/dashboard/ImagePicker'
 import { RichTextField } from '@/components/dashboard/RichTextField'
 import { ConfirmForm } from '@/components/dashboard/ui'
-import { deletePrompt } from '@/lib/dashboard/actions/prompts'
 import type { UploadedMedia } from '@/components/dashboard/uploadMedia'
 
 type Choice = { id: number; label: string; slug?: string | null; color?: string | null; usesSteps?: boolean }
-type ToolRow = { key: string; id?: string; tool: number | null; fit: 'great' | 'good' }
-type StepRow = { key: string; id?: string; label: string; note: string; promptText: string; example: UploadedMedia | null }
-type ExampleRow = { key: string; id?: string; image: UploadedMedia | null; note: string }
-type FaqRow = { key: string; id?: string; question: string; answer: string }
+type ToolRow = { key: string; tool: number | null; fit: 'great' | 'good' }
+type StepRow = { key: string; label: string; note: string; promptText: string; example: UploadedMedia | null }
+type ExampleRow = { key: string; image: UploadedMedia | null; note: string }
+type FaqRow = { key: string; question: string; answer: string }
 
-export type PromptEditorInitial = {
-  id?: number
-  title: string
-  blurb: string
-  slug: string | null
-  status: 'draft' | 'published'
-  subject: number | null
-  artStyle: number | null
-  contentType: number | null
-  tools: { id?: string; tool: number | null; fit: 'great' | 'good' }[]
-  cover: UploadedMedia | null
-  referenceRequired: boolean
-  referenceNote: string
-  promptText: string
-  steps: { id?: string; label: string; note: string; promptText: string; example: UploadedMedia | null }[]
-  examples: { id?: string; image: UploadedMedia | null; note: string }[]
-  quickAnswer: string
-  articleHeading: string
-  articleHtml: string
-  articleBody: unknown
-  faqs: { id?: string; question: string; answer: string }[]
-  similar: { id: number; title: string }[]
-  metaTitle: string
-  metaDescription: string
-  verifiedBy: number | null
-  lastVerified: string | null
-}
+export type EditorPrompt = Omit<LoadedPrompt, 'id' | 'publishedAt'> & { id?: number; publishedAt?: string | null }
 
 const TABS = [
   { id: 'basics', label: 'Basics' },
@@ -64,7 +36,7 @@ function withKeys<T extends object>(rows: T[]): (T & { key: string })[] {
 }
 
 export function PromptEditor({
-  initial,
+  prompt,
   subjects,
   artStyles,
   tools,
@@ -72,7 +44,7 @@ export function PromptEditor({
   verifiers,
   saved,
 }: {
-  initial: PromptEditorInitial
+  prompt: EditorPrompt
   subjects: Choice[]
   artStyles: Choice[]
   tools: Choice[]
@@ -80,108 +52,80 @@ export function PromptEditor({
   verifiers: Choice[]
   saved?: boolean
 }) {
-  const formRef = useRef<HTMLFormElement>(null)
+  const initial = prompt.input
+  const fileOf = (id: number | null) => prompt.media.find((file) => file.id === id) ?? null
   const draftRef = useRef<HTMLButtonElement>(null)
   const publishRef = useRef<HTMLButtonElement>(null)
-  const payloadRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<TabId>('basics')
   const [title, setTitle] = useState(initial.title)
   const [blurb, setBlurb] = useState(initial.blurb)
-  const [subject, setSubject] = useState<number | null>(initial.subject)
-  const [artStyle, setArtStyle] = useState<number | null>(initial.artStyle)
-  const [contentType, setContentType] = useState<number | null>(initial.contentType)
-  const [toolRows, setToolRows] = useState<ToolRow[]>(
-    withKeys(initial.tools.length ? initial.tools : [{ tool: null, fit: 'good' }]),
-  )
-  const [cover, setCover] = useState<UploadedMedia | null>(initial.cover)
+  const [subject, setSubject] = useState<number | null>(initial.categoryId)
+  const [artStyle, setArtStyle] = useState<number | null>(initial.styleId)
+  const [contentType, setContentType] = useState<number | null>(initial.contentTypeId)
+  const [rating, setRating] = useState<Rating>(initial.contentRating)
+  const [toolRows, setToolRows] = useState<ToolRow[]>(() => withKeys(initial.tools.length ? initial.tools.map((row) => ({ tool: row.toolId, fit: row.fit })) : [{ tool: null, fit: 'good' as const }]))
+  const [cover, setCover] = useState<UploadedMedia | null>(() => fileOf(initial.coverMediaId))
+  const [reference, setReference] = useState<UploadedMedia | null>(() => fileOf(initial.referenceMediaId))
   const [referenceRequired, setReferenceRequired] = useState(initial.referenceRequired)
   const [referenceNote, setReferenceNote] = useState(initial.referenceNote)
   const [promptText, setPromptText] = useState(initial.promptText)
-  const [steps, setSteps] = useState<StepRow[]>(withKeys(initial.steps))
-  const [examples, setExamples] = useState<ExampleRow[]>(withKeys(initial.examples))
+  const [steps, setSteps] = useState<StepRow[]>(() => withKeys(initial.steps.map(({ exampleMediaId, ...step }) => ({ ...step, example: fileOf(exampleMediaId) }))))
+  const [examples, setExamples] = useState<ExampleRow[]>(() => withKeys(initial.examples.map((row) => ({ image: fileOf(row.mediaId), note: row.note }))))
   const [quickAnswer, setQuickAnswer] = useState(initial.quickAnswer)
   const [articleHeading, setArticleHeading] = useState(initial.articleHeading)
   const [articleHtml, setArticleHtml] = useState(initial.articleHtml)
-  const articleHtmlRef = useRef(initial.articleHtml)
-  const articleDirty = useRef(false)
-  articleHtmlRef.current = articleHtml
-  const [faqs, setFaqs] = useState<FaqRow[]>(withKeys(initial.faqs))
-  const [similar, setSimilar] = useState(initial.similar)
+  const [faqs, setFaqs] = useState<FaqRow[]>(() => withKeys(initial.faqs))
+  const [similar, setSimilar] = useState(() => prompt.related.map(({ id, title: name }) => ({ id, title: name })))
   const [similarQuery, setSimilarQuery] = useState('')
   const [similarHits, setSimilarHits] = useState<{ id: number; title: string; status: string }[]>([])
-  const [metaTitle, setMetaTitle] = useState(initial.metaTitle)
-  const [metaDescription, setMetaDescription] = useState(initial.metaDescription)
+  const [metaTitle, setMetaTitle] = useState(initial.seoTitle)
+  const [metaDescription, setMetaDescription] = useState(initial.seoDescription)
   const [verifiedBy, setVerifiedBy] = useState<number | null>(initial.verifiedBy)
   const [intent, setIntent] = useState<'draft' | 'publish' | 'unpublish'>('draft')
-  const [state, formAction, pending] = useActionState(savePrompt, {
+  const [state, formAction, pending] = useActionState(savePromptAction, {
     error: null,
     message: saved ? 'Saved.' : null,
-    slug: initial.slug,
-    status: initial.status,
+    slug: prompt.slug,
+    status: prompt.status,
   } satisfies SavePromptState)
 
   const usesSteps = contentTypes.find((item) => item.id === contentType)?.usesSteps ?? false
+  const status = state.status ?? prompt.status
+  const slug = state.slug ?? prompt.slug
+  const live = status === 'published'
+  // Once published, the address never changes; until then it follows the title.
+  const slugFixed = Boolean(prompt.publishedAt)
   const slugPreview = slugify(title)
-  const status = state.status ?? initial.status
-  const slug = state.slug ?? initial.slug
   const subjectSlug = subjects.find((item) => item.id === subject)?.slug
   const styleSlug = artStyles.find((item) => item.id === artStyle)?.slug
-  const publicHref = status === 'published' && subjectSlug && styleSlug && slug ? `/${subjectSlug}/${styleSlug}/${slug}/` : null
+  const publicHref = live && subjectSlug && styleSlug && slug ? `/${subjectSlug}/${styleSlug}/${slug}/` : null
 
-  const snapshot = useMemo(
-    () => ({
-      title,
-      blurb,
-      subject,
-      artStyle,
-      contentType,
-      tools: toolRows.map(({ id, tool, fit }) => ({ id, tool, fit })),
-      coverImage: cover?.id ?? null,
-      referenceRequired,
-      referenceNote,
-      promptText,
-      steps: steps.map(({ id, label, note, promptText: text, example }) => ({
-        id,
-        label,
-        note,
-        promptText: text,
-        exampleResult: example?.id ?? null,
-      })),
-      exampleResults: examples.map(({ id, image, note }) => ({ id, image: image?.id ?? null, note })),
-      quickAnswer,
-      articleHeading,
-      faqs: faqs.map(({ id, question, answer }) => ({ id, question, answer })),
-      similarPrompts: similar.map((item) => item.id),
-      metaTitle,
-      metaDescription,
-      verifiedBy,
-      lastVerified: initial.lastVerified,
-    }),
-    [
-      title,
-      blurb,
-      subject,
-      artStyle,
-      contentType,
-      toolRows,
-      cover,
-      referenceRequired,
-      referenceNote,
-      promptText,
-      steps,
-      examples,
-      quickAnswer,
-      articleHeading,
-      faqs,
-      similar,
-      metaTitle,
-      metaDescription,
-      verifiedBy,
-      initial.lastVerified,
-    ],
-  )
-  const snapshotRef = useRef(snapshot)
-  snapshotRef.current = snapshot
+  // The whole form, as the server reads it (parsePromptInput).
+  const payload = JSON.stringify({
+    title,
+    blurb,
+    categoryId: subject,
+    styleId: artStyle,
+    contentTypeId: contentType,
+    contentRating: rating,
+    tools: toolRows.map((row) => ({ toolId: row.tool, fit: row.fit })),
+    coverMediaId: cover?.id ?? null,
+    referenceRequired,
+    referenceNote,
+    referenceMediaId: reference?.id ?? null,
+    promptText,
+    steps: steps.map((step) => ({ label: step.label, note: step.note, promptText: step.promptText, exampleMediaId: step.example?.id ?? null })),
+    examples: examples.map((row) => ({ mediaId: row.image?.id ?? null, note: row.note })),
+    quickAnswer,
+    articleHeading,
+    articleHtml,
+    faqs: faqs.map(({ question, answer }) => ({ question, answer })),
+    relatedIds: similar.map((item) => item.id),
+    seoTitle: metaTitle,
+    seoDescription: metaDescription,
+    verifiedBy,
+    lastVerified: initial.lastVerified,
+  })
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -210,7 +154,7 @@ export function PromptEditor({
       }
       searchPrompts(similarQuery)
         .then((hits) => {
-          if (!cancelled) setSimilarHits(hits.filter((hit) => hit.id !== initial.id && !similar.some((item) => item.id === hit.id)))
+          if (!cancelled) setSimilarHits(hits.filter((hit) => hit.id !== prompt.id && !similar.some((item) => item.id === hit.id)))
         })
         .catch(() => {
           if (!cancelled) setSimilarHits([])
@@ -220,55 +164,70 @@ export function PromptEditor({
       cancelled = true
       window.clearTimeout(handle)
     }
-  }, [similarQuery, similar, initial.id])
+  }, [similarQuery, similar, prompt.id])
 
   return (
     <>
     <form
-      ref={formRef}
       action={formAction}
       className="dash-editor"
-      onSubmit={() => {
-        if (!payloadRef.current) return
-        let articleBody: unknown = initial.articleBody
-        if (articleDirty.current) {
-          try {
-            articleBody = htmlToLexical(articleHtmlRef.current)
-          } catch {
-            articleBody = null
-          }
-        }
-        payloadRef.current.value = JSON.stringify({ ...snapshotRef.current, articleBody })
+      // React would reset the fields after every submit, including a refused one.
+      onReset={(event) => event.preventDefault()}
+      // Enter in a one-line box must not save: on a published prompt that changes the live page.
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && event.target instanceof HTMLInputElement) event.preventDefault()
       }}
     >
-      <input ref={payloadRef} type="hidden" name="payload" />
-      {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
+      <input type="hidden" name="payload" value={payload} />
+      {prompt.id ? <input type="hidden" name="id" value={prompt.id} /> : null}
 
       <div className="dash-savebar">
         <div>
-          <span className={status === 'published' ? 'tag tag-accent' : 'tag tag-neutral'}>{status === 'published' ? 'Published' : 'Draft'}</span>
-          <span className="dash-mono">{slug || slugPreview || 'slug pending'}</span>
+          <span className={live ? 'tag tag-accent' : 'tag tag-neutral'}>{live ? 'Published' : 'Draft'}</span>
+          <span className="dash-mono">{(slugFixed ? slug : slugPreview) || 'slug pending'}</span>
         </div>
         <div className="dash-inline">
-          {publicHref ? (
-            <Link className="btn btn-secondary" href={publicHref} target="_blank">
-              View on site
-            </Link>
-          ) : null}
-          {initial.id ? (
-            <a className="btn btn-secondary" href={`/admin/collections/prompts/${initial.id}`}>
-              Payload
+          {prompt.id ? (
+            <a className="btn btn-secondary" href={`/admin/preview/${prompt.id}/`} target="_blank" rel="noreferrer">
+              Preview
             </a>
           ) : null}
+          {publicHref ? (
+            <Link className="btn btn-secondary" href={publicHref} target="_blank" prefetch={false}>
+              View live
+            </Link>
+          ) : null}
+          {prompt.id && live ? (
+            <button
+              className="btn btn-secondary"
+              type="submit"
+              name="intent"
+              value="unpublish"
+              disabled={pending}
+              onClick={(event) => {
+                if (!window.confirm('Take this prompt off the public site?')) return event.preventDefault()
+                setIntent('unpublish')
+              }}
+            >
+              {pending && intent === 'unpublish' ? 'Unpublishing…' : 'Unpublish'}
+            </button>
+          ) : null}
           <button ref={draftRef} className="btn btn-secondary" type="submit" name="intent" value="draft" disabled={pending} onClick={() => setIntent('draft')}>
-            {pending && intent === 'draft' ? 'Saving…' : 'Save draft'}
+            {pending && intent === 'draft' ? 'Saving…' : live ? 'Save changes' : 'Save draft'}
           </button>
-          <button ref={publishRef} className="btn btn-primary" type="submit" name="intent" value="publish" disabled={pending} onClick={() => setIntent('publish')}>
-            {pending && intent === 'publish' ? 'Publishing…' : 'Publish'}
-          </button>
+          {live ? null : (
+            <button className="btn btn-primary" type="submit" name="intent" value="publish" disabled={pending} onClick={() => setIntent('publish')}>
+              {pending && intent === 'publish' ? 'Publishing…' : 'Publish'}
+            </button>
+          )}
+          {/* Ctrl+Enter publishes, or saves a live prompt, whichever buttons are showing. */}
+          <button ref={publishRef} type="submit" name="intent" value="publish" hidden aria-hidden="true" tabIndex={-1} />
         </div>
       </div>
-      <p className="dash-hint">Save draft with Ctrl+S or ⌘S. Publish with Ctrl+Enter or ⌘Enter.</p>
+      <p className="dash-hint">
+        {live ? 'This prompt is live: saving changes the public page at once. ' : ''}
+        Save with Ctrl+S or ⌘S. Publish with Ctrl+Enter or ⌘Enter. Preview shows the last saved version.
+      </p>
       {state.error ? (
         <p className="dash-error" role="alert">
           {state.error}
@@ -315,8 +274,8 @@ export function PromptEditor({
               <label htmlFor="prompt-title">Title</label>
               <input id="prompt-title" className="input" value={title} onChange={(event) => setTitle(event.target.value)} required />
               <p className="dash-hint">
-                Slug: <span className="dash-mono">{slugPreview || '—'}</span>
-                {slug && slug !== slugPreview ? ` · currently ${slug}` : ' · saved from the title'}
+                Slug: <span className="dash-mono">{(slugFixed ? slug : slugPreview) || '—'}</span>
+                {slugFixed ? ' · fixed, because this prompt has been published' : ' · follows the title until first publish'}
               </p>
             </div>
             <div className="field">
@@ -333,6 +292,15 @@ export function PromptEditor({
             <ChoiceField label="Subject" options={subjects} value={subject} onChange={setSubject} />
             <ChoiceField label="Art style" options={artStyles} value={artStyle} onChange={setArtStyle} />
             <ChoiceField label="Content type" options={contentTypes} value={contentType} onChange={setContentType} />
+            <div className="field">
+              <label htmlFor="prompt-rating">Content rating</label>
+              <select id="prompt-rating" className="input" value={rating} onChange={(event) => setRating(event.target.value as Rating)}>
+                <option value="general">General</option>
+                <option value="teen">Teen</option>
+                <option value="mature">Mature</option>
+              </select>
+              <p className="dash-hint">The app’s API returns General only, unless asked otherwise.</p>
+            </div>
             <ImagePicker
               label="Cover image"
               hint="Shown on cards and archives. Leave empty to use the color fallback."
@@ -355,6 +323,12 @@ export function PromptEditor({
               <input id="reference-note" className="input" value={referenceNote} onChange={(event) => setReferenceNote(event.target.value)} placeholder='Face only, outfit only…' />
             </div>
           ) : null}
+          <ImagePicker
+            label="Reference face"
+            hint="Optional sample face, shown as a small corner picture on the example."
+            initial={reference}
+            onChange={(value) => setReference(value.preview)}
+          />
 
           <fieldset className="dash-stack">
             <legend>Tools</legend>
@@ -487,13 +461,7 @@ export function PromptEditor({
             <label htmlFor="article-heading">Article heading</label>
             <input id="article-heading" className="input" value={articleHeading} onChange={(event) => setArticleHeading(event.target.value)} />
           </div>
-          <RichTextField
-            html={articleHtml}
-            onHtml={(html) => {
-              articleDirty.current = true
-              setArticleHtml(html)
-            }}
-          />
+          <RichTextField html={articleHtml} onHtml={setArticleHtml} />
           <fieldset className="dash-stack">
             <legend>FAQs</legend>
             <p className="dash-hint">Published as FAQ schema on the public page.</p>
@@ -553,11 +521,6 @@ export function PromptEditor({
                 </ul>
               ) : null}
             </fieldset>
-            {initial.id && status === 'published' ? (
-              <button className="btn btn-secondary" type="submit" name="intent" value="unpublish" disabled={pending} onClick={() => setIntent('unpublish')}>
-                {pending && intent === 'unpublish' ? 'Unpublishing…' : 'Unpublish'}
-              </button>
-            ) : null}
           </div>
           <div className="dash-stack">
             <div className="field">
@@ -589,9 +552,9 @@ export function PromptEditor({
         </div>
       </section>
     </form>
-      {initial.id ? (
+      {prompt.id ? (
         <div style={{ marginTop: 16 }}>
-          <ConfirmForm action={deletePrompt} message="Delete this prompt permanently?" label="Delete prompt" hidden={{ id: String(initial.id) }} />
+          <ConfirmForm action={deletePromptAction} message="Delete this prompt permanently?" label="Delete prompt" hidden={{ id: String(prompt.id) }} />
         </div>
       ) : null}
     </>

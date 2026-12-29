@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { browseMedia } from '@/lib/dashboard/actions/records'
-import type { MediaCard } from '@/lib/dashboard/media'
+import { browseMedia } from '@/lib/admin/actions/records'
+import type { MediaCard } from '@/lib/media/library'
 import { uploadMediaFile, type UploadedMedia } from '@/components/dashboard/uploadMedia'
 
 export type ImageValue = { id: number | null; preview: UploadedMedia | null }
@@ -143,6 +143,9 @@ export function ImagePicker({
               value={query}
               placeholder="Search alt text or filename"
               aria-label="Search images"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.preventDefault()
+              }}
               onChange={(event) => {
                 setQuery(event.target.value)
                 setPage(1)

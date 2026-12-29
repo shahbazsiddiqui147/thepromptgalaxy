@@ -1,4 +1,4 @@
-import { pageHref } from '@/lib/dashboard/http'
+import { pageHref } from '@/lib/admin/http'
 
 /**
  * Server component on purpose. Pagination links are built here from a path and

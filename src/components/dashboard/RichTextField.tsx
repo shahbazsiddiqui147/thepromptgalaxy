@@ -64,7 +64,7 @@ export function RichTextField({ html, onHtml }: { html: string; onHtml: (html: s
         aria-label="Article body"
         onInput={() => onHtml(ref.current?.innerHTML ?? '')}
       />
-      <p className="dash-hint">Headings, lists, bold, italic, and links. Leave this untouched to keep the original article markup.</p>
+      <p className="dash-hint">Headings, lists, bold, italic and links. Other formatting is removed when you save.</p>
     </div>
   )
 }
