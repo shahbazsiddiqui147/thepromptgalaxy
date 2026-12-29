@@ -40,3 +40,14 @@ test('a person, or an unset key, sends nothing', (t) => {
   proxy(request('GPTBot/1.2'), event)
   assert.equal(send.mock.callCount(), 0)
 })
+
+test('a rehearsal copy asks search engines to stay away, the real site does not', () => {
+  const event = { waitUntil: () => {} } as unknown as NextFetchEvent
+  assert.equal(proxy(request('Mozilla/5.0'), event).headers.get('x-robots-tag'), null)
+  process.env.SITE_NOINDEX = 'true'
+  try {
+    assert.equal(proxy(request('Mozilla/5.0'), event).headers.get('x-robots-tag'), 'noindex, nofollow')
+  } finally {
+    delete process.env.SITE_NOINDEX
+  }
+})

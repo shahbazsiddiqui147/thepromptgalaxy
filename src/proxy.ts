@@ -1,4 +1,5 @@
-// Next.js 16's name for middleware. All it does is report crawler visits to Flowetra.
+// Next.js 16's name for middleware. It reports crawler visits to Flowetra, and on a
+// rehearsal copy of the site (SITE_NOINDEX=true) keeps every page out of search engines.
 
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { botHitPayload, sendBotHit } from '@/lib/analytics/bot-hit'
@@ -8,7 +9,9 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   const hit = botHitPayload(analyticsConfig().flowetraKey, request.nextUrl.pathname + request.nextUrl.search, request.headers)
   // waitUntil: the response goes out now and the report finishes on its own.
   if (hit) event.waitUntil(sendBotHit(hit))
-  return NextResponse.next()
+  const response = NextResponse.next()
+  if (process.env.SITE_NOINDEX === 'true') response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  return response
 }
 
 export const config = {
