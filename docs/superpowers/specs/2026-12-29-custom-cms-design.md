@@ -160,7 +160,7 @@ Each phase ends with something to check and waits for your approval. Only phases
 | 3. Admin | Sign-in, screens, uploads, import | A local address to click through, plus screenshots |
 | 4. Forms | Contact, submissions, inbox, privacy text | Working forms locally |
 | 5. Remove Payload | Delete packages and code, new Dockerfile | Clean build and all tests |
-| 6. Rehearsal on the VPS | A second Coolify app on a test address with a **copy** of the database, set to `noindex`, no analytics | Proof it builds and runs on the real server |
+| 6. Rehearsal on the VPS | A second Coolify app on a test address with a **copy** of the database and its own test bucket or a read-only R2 key (so nothing done there can delete a live image), set to `noindex`, no analytics | Proof it builds and runs on the real server |
 | 7. Cutover | Below | New system live |
 | 8. Clean-up, two weeks or more later | Drop Payload's tables after a final backup | Separate approval |
 
