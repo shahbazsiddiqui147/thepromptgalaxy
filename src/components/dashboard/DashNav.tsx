@@ -11,6 +11,8 @@ const GROUPS: { label: string; items: { href: string; label: string }[] }[] = [
       { href: '/admin/', label: 'Home' },
       { href: '/admin/prompts/', label: 'Prompts' },
       { href: '/admin/chains/', label: 'Chains' },
+      { href: '/admin/guides/', label: 'Guides' },
+      { href: '/admin/authors/', label: 'Authors' },
       { href: '/admin/media/', label: 'Media' },
       { href: '/admin/import/', label: 'Import' },
     ],

@@ -6,7 +6,7 @@ function apply(command: string, value?: string) {
   document.execCommand(command, false, value)
 }
 
-export function RichTextField({ html, onHtml }: { html: string; onHtml: (html: string) => void }) {
+export function RichTextField({ html, onHtml, label = 'Article body' }: { html: string; onHtml: (html: string) => void; label?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const seeded = useRef(false)
 
@@ -18,8 +18,8 @@ export function RichTextField({ html, onHtml }: { html: string; onHtml: (html: s
 
   return (
     <div className="field">
-      <span>Article body</span>
-      <div className="dash-rte-bar" role="toolbar" aria-label="Article formatting">
+      <span>{label}</span>
+      <div className="dash-rte-bar" role="toolbar" aria-label={`${label} formatting`}>
         <button type="button" className="btn btn-secondary" onMouseDown={(event) => event.preventDefault()} onClick={() => apply('formatBlock', 'P')}>
           Text
         </button>
@@ -61,7 +61,7 @@ export function RichTextField({ html, onHtml }: { html: string; onHtml: (html: s
         contentEditable
         role="textbox"
         aria-multiline="true"
-        aria-label="Article body"
+        aria-label={label}
         onInput={() => onHtml(ref.current?.innerHTML ?? '')}
       />
       <p className="dash-hint">Headings, lists, bold, italic and links. Other formatting is removed when you save.</p>
