@@ -8,6 +8,13 @@
       "when": 1798551554614,
       "tag": "0000_cms_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798663111721,
+      "tag": "0001_guides",
+      "breakpoints": true
     }
   ]
 }

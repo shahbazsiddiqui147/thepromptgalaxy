@@ -2,30 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-
-const RESERVED = new Set([
-  'tool',
-  'style',
-  'search',
-  'submit',
-  'about',
-  'contact',
-  'privacy',
-  'account',
-  'browse',
-  'chains',
-  'premium',
-  'login',
-  'register',
-  'signup',
-  'admin',
-  'api',
-])
+import { RESERVED_SLUGS } from '@/lib/slug'
 
 export function NavLinks() {
   const pathname = usePathname() || '/'
   const first = pathname.split('/').filter(Boolean)[0] ?? ''
-  const onCategory = first !== '' && !RESERVED.has(first)
+  const onCategory = first !== '' && !RESERVED_SLUGS.has(first)
   const onTool = first === 'tool'
   const onStyle = first === 'style'
 

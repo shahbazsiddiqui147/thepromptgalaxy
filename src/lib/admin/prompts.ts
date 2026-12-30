@@ -2,7 +2,7 @@
 import { and, asc, count, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import {
-  categories, contentTypes, media, promptExamples, promptFaqs, promptRelated, prompts, promptSteps, promptTools, styles,
+  categories, contentTypes, guideBlocks, guides, media, promptExamples, promptFaqs, promptRelated, prompts, promptSteps, promptTools, styles,
 } from '@/db/schema'
 import { toCard, type MediaCard } from '@/lib/media/library'
 import { containsWords } from '@/lib/queries'
@@ -203,7 +203,12 @@ export async function savePrompt(
 }
 
 export async function deletePrompt(id: number): Promise<void> {
-  await getDb().delete(prompts).where(eq(prompts.id, id))
+  const db = getDb()
+  const used = await db.selectDistinct({ title: guides.title }).from(guideBlocks).innerJoin(guides, eq(guides.id, guideBlocks.guideId)).where(eq(guideBlocks.promptId, id))
+  if (used.length > 0) {
+    throw new AdminError(`This prompt is shown in ${used.map((row) => `the guide “${row.title}”`).join(', ')}. Remove it there first.`)
+  }
+  await db.delete(prompts).where(eq(prompts.id, id))
 }
 
 // ---- loading -------------------------------------------------------------------

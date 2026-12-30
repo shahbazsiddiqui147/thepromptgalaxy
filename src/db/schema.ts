@@ -284,6 +284,87 @@ export const adSettings = cms.table(
   (t) => [check('ad_settings_single_row', sql`${t.id} = 1`)],
 )
 
+// Guides: long-form articles at /guides/. A guide's body is an ordered list of blocks, so the
+// images and prompts it shows are real references that cannot be deleted from under it.
+export const blockKind = cms.enum('guide_block_kind', ['text', 'image', 'prompt', 'table'])
+
+export const authors = cms.table('authors', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  bio: text('bio'),
+  avatarMediaId: integer('avatar_media_id').references(() => media.id, { onDelete: 'restrict' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const guides = cms.table(
+  'guides',
+  {
+    id: serial('id').primaryKey(),
+    title: text('title').notNull().default(''),
+    slug: text('slug').unique(),
+    summary: text('summary'),
+    coverMediaId: integer('cover_media_id').references(() => media.id, { onDelete: 'restrict' }),
+    authorId: integer('author_id').references(() => authors.id, { onDelete: 'restrict' }),
+    /** The day the advice was last tried, as YYYY-MM-DD. */
+    testedOn: text('tested_on'),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    status: promptStatus('status').notNull().default('draft'),
+    publishedAt: moment('published_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('guides_newest').on(t.status, t.publishedAt.desc(), t.id.desc()),
+    check(
+      'guides_published_complete',
+      sql`${t.status} <> 'published' OR (${t.slug} IS NOT NULL AND ${t.publishedAt} IS NOT NULL AND ${t.authorId} IS NOT NULL AND ${t.coverMediaId} IS NOT NULL)`,
+    ),
+  ],
+)
+
+const guideId = () => integer('guide_id').notNull().references(() => guides.id, { onDelete: 'cascade' })
+
+export const guideBlocks = cms.table(
+  'guide_blocks',
+  {
+    guideId: guideId(),
+    position: position(),
+    kind: blockKind('kind').notNull(),
+    /** Sanitised HTML of a text block, or the typed rows of a table block. */
+    body: text('body'),
+    mediaId: integer('media_id').references(() => media.id, { onDelete: 'restrict' }),
+    media2Id: integer('media2_id').references(() => media.id, { onDelete: 'restrict' }),
+    caption: text('caption'),
+    caption2: text('caption2'),
+    promptId: integer('prompt_id').references(() => prompts.id, { onDelete: 'restrict' }),
+  },
+  (t) => [primaryKey({ columns: [t.guideId, t.position] }), index('guide_blocks_prompt').on(t.promptId)],
+)
+
+export const guideFaqs = cms.table(
+  'guide_faqs',
+  {
+    guideId: guideId(),
+    position: position(),
+    question: text('question'),
+    answer: text('answer'),
+  },
+  (t) => [primaryKey({ columns: [t.guideId, t.position] })],
+)
+
+export const guideRelated = cms.table(
+  'guide_related',
+  {
+    guideId: guideId(),
+    position: position(),
+    relatedGuideId: integer('related_guide_id').notNull().references(() => guides.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.guideId, t.position] })],
+)
+
 export const contactMessages = cms.table(
   'contact_messages',
   {

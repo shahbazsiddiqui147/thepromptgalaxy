@@ -2,7 +2,7 @@
 import { and, asc, count, desc, eq, ne } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { categories, contentTypes, prompts, promptTools, styles, tools } from '@/db/schema'
-import { freeSlug, slugify } from '@/lib/slug'
+import { freeSlug, RESERVED_SLUGS, slugify } from '@/lib/slug'
 import { AdminError } from './errors'
 
 const KINDS = {
@@ -119,6 +119,8 @@ export async function save(kind: TaxonomyKind, id: number | null, values: Taxono
     existing && (await uses(kind, existing.id, true)) > 0
       ? existing.slug
       : await freeSlug(slugify(name) || noun.replace(' ', '-'), async (candidate) => {
+          // Category pages sit at the root of the site, beside its own pages.
+          if (kind === 'subjects' && RESERVED_SLUGS.has(candidate)) return true
           const same = eq(table.slug, candidate)
           const [row] = await db.select({ id: table.id }).from(table).where(id ? and(same, ne(table.id, id)) : same).limit(1)
           return Boolean(row)

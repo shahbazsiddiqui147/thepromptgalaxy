@@ -21,12 +21,18 @@ test('creates the cms tables, and running again changes nothing', async () => {
   await migrateCms(db.pool)
   const tables = await rows<{ table_name: string }>(db.pool,
     `SELECT table_name FROM information_schema.tables WHERE table_schema = 'cms' ORDER BY 1`)
-  assert.deepEqual(tables.map((t) => t.table_name), [
+  assert.deepEqual(tables.map((t) => t.table_name).filter((name) => !/^(authors|guide)/.test(name)), [
     'ad_settings', 'categories', 'contact_messages', 'content_types', 'customer_sessions', 'customers', 'media',
     'migrations', 'prompt_examples', 'prompt_faqs', 'prompt_related', 'prompt_steps', 'prompt_submissions',
     'prompt_tools', 'prompts', 'saved_prompts', 'site_settings', 'styles', 'submission_images', 'tools',
     'user_sessions', 'users',
   ])
+})
+
+test('adds the guide tables', async () => {
+  const tables = await rows<{ table_name: string }>(db.pool,
+    `SELECT table_name FROM information_schema.tables WHERE table_schema = 'cms' AND table_name ~ '^(authors|guide)' ORDER BY 1`)
+  assert.deepEqual(tables.map((t) => t.table_name), ['authors', 'guide_blocks', 'guide_faqs', 'guide_related', 'guides'])
 })
 
 test("leaves Payload's tables exactly as they were", async () => {

@@ -1,7 +1,7 @@
 /** The media library: upload, search, alt text, delete. */
 import { count, desc, eq, ilike, inArray, or } from 'drizzle-orm'
 import { getDb } from '@/db/client'
-import { categories, media, prompts, promptExamples, promptSteps, siteSettings } from '@/db/schema'
+import { authors, categories, guideBlocks, guides, media, prompts, promptExamples, promptSteps, siteSettings } from '@/db/schema'
 import { AdminError } from '@/lib/admin/errors'
 import { mediaUrl } from '@/lib/storage'
 import { containsWords } from '@/lib/queries'
@@ -105,15 +105,20 @@ export async function updateAlt(id: number, alt: string): Promise<void> {
 async function usage(id: number): Promise<string[]> {
   const db = getDb()
   const titled = { title: prompts.title }
-  const [direct, stepUse, exampleUse, iconUse, [settings]] = await Promise.all([
+  const [direct, stepUse, exampleUse, iconUse, [settings], coverUse, blockUse, avatarUse] = await Promise.all([
     db.select(titled).from(prompts).where(or(eq(prompts.coverMediaId, id), eq(prompts.referenceMediaId, id))),
     db.select(titled).from(promptSteps).innerJoin(prompts, eq(prompts.id, promptSteps.promptId)).where(eq(promptSteps.exampleMediaId, id)),
     db.select(titled).from(promptExamples).innerJoin(prompts, eq(prompts.id, promptExamples.promptId)).where(eq(promptExamples.mediaId, id)),
     db.select({ name: categories.name }).from(categories).where(eq(categories.iconMediaId, id)),
     db.select().from(siteSettings),
+    db.select({ title: guides.title }).from(guides).where(eq(guides.coverMediaId, id)),
+    db.select({ title: guides.title }).from(guideBlocks).innerJoin(guides, eq(guides.id, guideBlocks.guideId)).where(or(eq(guideBlocks.mediaId, id), eq(guideBlocks.media2Id, id))),
+    db.select({ name: authors.name }).from(authors).where(eq(authors.avatarMediaId, id)),
   ])
   const places = [...new Set([...direct, ...stepUse, ...exampleUse].map((row) => `the prompt “${row.title}”`))]
   places.push(...iconUse.map((row) => `the subject “${row.name}”`))
+  places.push(...new Set([...coverUse, ...blockUse].map((row) => `the guide “${row.title}”`)))
+  places.push(...avatarUse.map((row) => `the author “${row.name}”`))
   if (settings && (settings.logoMediaId === id || settings.faviconMediaId === id)) places.push('site settings')
   return places
 }
