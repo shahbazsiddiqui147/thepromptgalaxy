@@ -846,3 +846,265 @@ body:has(.consent-bar) {
   text-align: left;
   cursor: pointer;
 }
+
+/* Guides */
+.guide,
+.guide-index {
+  padding-top: 24px;
+  padding-bottom: 40px;
+}
+
+.guide {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.guide h1,
+.guide-index h1 {
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 16px 0 12px;
+}
+
+.guide-summary {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--color-neutral-700);
+  margin: 0 0 12px;
+}
+
+.guide-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--color-neutral-700);
+  margin: 0 0 20px;
+}
+
+.guide-cover img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto 24px;
+}
+
+.guide .article-body {
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.guide .article-body h2 {
+  font-size: 25px;
+  margin: 32px 0 8px;
+}
+
+.guide .article-body h3 {
+  font-size: 19px;
+  margin: 24px 0 8px;
+}
+
+.guide-images {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.guide-images-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.guide-images figure {
+  margin: 0;
+}
+
+.guide-images img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.guide-images figcaption {
+  font-size: 13px;
+  color: var(--color-neutral-700);
+  text-align: center;
+  margin-top: 8px;
+}
+
+.guide-prompt {
+  display: flex;
+  gap: 16px;
+  margin: 24px 0;
+  padding: 16px;
+  background: var(--color-surface);
+  border-left: 3px solid var(--color-accent);
+}
+
+.guide-prompt-image {
+  flex: 0 0 200px;
+}
+
+.guide-prompt-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.guide-prompt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.guide-kicker {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--color-accent-700);
+}
+
+.guide-prompt-title {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.guide-prompt-text {
+  margin: 0;
+  max-height: 11em;
+  overflow: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.guide-table {
+  overflow-x: auto;
+  margin: 24px 0;
+}
+
+.guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.guide-table th,
+.guide-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.guide-table th {
+  border-bottom: 2px solid var(--color-text);
+}
+
+.guide-author {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 2px solid var(--color-text);
+}
+
+.guide-index .guide-author {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.guide-author img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  flex: none;
+}
+
+.guide-author p {
+  margin: 8px 0 0;
+  max-width: 620px;
+  line-height: 1.55;
+}
+
+.guide-strip {
+  border-top: 2px solid var(--color-text);
+  padding-top: 28px;
+  padding-bottom: 40px;
+}
+
+.guide-strip h2 {
+  margin: 0 0 16px;
+  font-size: 25px;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.guide-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.guide-tile-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface);
+}
+
+.guide-tile-media img {
+  object-fit: cover;
+  object-position: top;
+}
+
+.guide-tile-title {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.guide-tile-summary {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-neutral-700);
+}
+
+@media (max-width: 800px) {
+  .guide-grid,
+  .guide-images-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-prompt {
+    flex-direction: column;
+  }
+
+  .guide-prompt-image {
+    flex-basis: auto;
+    max-width: 260px;
+  }
+
+  .guide h1,
+  .guide-index h1 {
+    font-size: 28px;
+  }
+}

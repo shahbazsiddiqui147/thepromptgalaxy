@@ -105,7 +105,7 @@ test('a published guide is read back in order, with what it embeds', async () =>
 
   const guide = await guides.getGuideBySlug('how-to-keep-a-face')
   assert.ok(guide)
-  assert.equal(guide.author.name, 'Test Writer')
+  assert.equal(guide.author!.name, 'Test Writer')
   assert.equal(guide.testedOn, '2026-12-20')
   assert.equal(guide.cover!.url, 'https://media.example.test/cover.webp')
   assert.deepEqual(guide.blocks.map((block) => block.kind), ['text', 'image', 'prompt', 'table'])
@@ -179,6 +179,25 @@ test('a category cannot take an address the site already uses', async () => {
   // A prompt may be called anything: its address sits under its category and style.
   const prompt = await savePrompt(null, { ...emptyInput(), title: 'Guides', blurb: 'b', categoryId: 5, styleId: 3, contentTypeId: 1, tools: [{ toolId: 1, fit: 'good' }] }, 'draft')
   assert.equal(prompt.slug, 'guides')
+})
+
+test('before the guide tables exist the public site simply has no guides', async () => {
+  const bare = await createTestDatabase()
+  const before = process.env.DATABASE_URI
+  try {
+    await closeDb()
+    process.env.DATABASE_URI = bare.url
+    assert.equal(await guides.hasPublishedGuides(), false)
+    assert.deepEqual(await guides.listPublishedGuides(), [])
+    assert.deepEqual(await guides.getGuideIndex(), [])
+    assert.deepEqual(await guides.guidesForPrompt(1, 1), [])
+    assert.equal(await guides.getGuideBySlug('x'), null)
+    assert.equal(await guides.getAuthorBySlug('x'), null)
+  } finally {
+    await closeDb()
+    process.env.DATABASE_URI = before
+    await bare.drop()
+  }
 })
 
 test("links to the site's own pages are followed and keep their slash; others are not followed", () => {

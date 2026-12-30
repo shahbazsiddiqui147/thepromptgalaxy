@@ -8,6 +8,8 @@ import {
   MIN_PROMPTS_FOR_COMBO_PAGE,
 } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
+import { GuideStrip } from '@/components/site/GuideStrip'
+import { guidesShowing } from '@/lib/guides'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,7 +54,10 @@ export default async function SubjectStylePage({
   // Content-threshold gate: don't serve a thin combination page — see design spec §7.
   if (prompts.length < MIN_PROMPTS_FOR_COMBO_PAGE) notFound()
 
+  const guides = await guidesShowing({ categoryId: subject.id, styleId: artStyle.id })
+
   return (
+    <>
     <ArchiveListing
       title={`${artStyle.name} ${subject.name}`}
       intro={`${subject.name} prompts in the ${artStyle.name} style.`}
@@ -64,5 +69,7 @@ export default async function SubjectStylePage({
       ]}
       canonicalUrl={`https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/`}
     />
+    <GuideStrip heading="Related guides" guides={guides} />
+    </>
   )
 }

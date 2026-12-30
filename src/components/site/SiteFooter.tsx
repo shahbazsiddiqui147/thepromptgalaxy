@@ -7,10 +7,12 @@ export function SiteFooter({
   promptCount,
   subjectCount,
   toolCount,
+  guides,
 }: {
   promptCount: number
   subjectCount: number
   toolCount: number
+  guides: boolean
 }) {
   const blurb =
     promptCount > 0
@@ -34,6 +36,7 @@ export function SiteFooter({
           <span className="footer-label">Explore</span>
           <Link href="/#categories">By category</Link>
           <Link href="/tool/">By tool</Link>
+          {guides && <Link href="/guides/">Guides</Link>}
           <Link href="/search/">Search</Link>
         </div>
         <div className="footer-col">

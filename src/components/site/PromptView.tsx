@@ -5,9 +5,11 @@ import { FaqAccordion } from '@/components/FaqAccordion'
 import { PromptCard } from '@/components/PromptCard'
 import { QuickAnswer } from '@/components/QuickAnswer'
 import { SaveButton } from '@/components/SaveButton'
+import { GuideStrip } from '@/components/site/GuideStrip'
 import { CopyTextButton } from '@/components/site/CopyTextButton'
 import { ExampleWithReference, type PanelImage } from '@/components/site/ExampleWithReference'
 import { toolPickEvent } from '@/lib/analytics/events'
+import { guidesForPrompt } from '@/lib/guides'
 import type { MediaRecord, PromptRecord } from '@/lib/content/types'
 import { exampleMedia, promptCopyText, toPromptCard } from '@/lib/promptView'
 import { getAdSettings, getPromptsByIds, getPromptsBySubject, getSavedCount } from '@/lib/queries'
@@ -31,11 +33,12 @@ function imageOf(media: MediaRecord | null | undefined, title: string): PanelIma
 /** A prompt's page. The public route and the admin's draft preview both render this. */
 export async function PromptView({ prompt, preview = false }: { prompt: PromptRecord; preview?: boolean }) {
   const { category: subject, style: artStyle } = prompt
-  const [adSettings, savedCount, siblings, chosen] = await Promise.all([
+  const [adSettings, savedCount, siblings, chosen, guides] = await Promise.all([
     getAdSettings(),
     getSavedCount(prompt.id),
     getPromptsBySubject(subject.id),
     getPromptsByIds(prompt.relatedIds),
+    guidesForPrompt(prompt.id, artStyle.id),
   ])
   // Ad code never runs inside the admin.
   const adsEnabled = adSettings.enabled && !preview
@@ -183,6 +186,8 @@ export async function PromptView({ prompt, preview = false }: { prompt: PromptRe
           related.map((card) => <PromptCard key={card.id} card={card} />)
         )}
       </div>
+
+      <GuideStrip heading="Related guides" guides={guides} />
 
       {prompt.articleHeading && (
         <div className="page-pad" style={{ paddingBottom: 32, maxWidth: 760 }}>

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { countPublishedPrompts, getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
+import { GuideStrip } from '@/components/site/GuideStrip'
+import { guidesShowing } from '@/lib/guides'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,9 +30,10 @@ export default async function StylePage({ params }: { params: Promise<{ style: s
   const artStyle = await getArtStyleBySlug(styleSlug)
   if (!artStyle) notFound()
 
-  const prompts = await getPromptsByArtStyle(artStyle.id)
+  const [prompts, guides] = await Promise.all([getPromptsByArtStyle(artStyle.id), guidesShowing({ styleId: artStyle.id })])
 
   return (
+    <>
     <ArchiveListing
       title={artStyle.name}
       intro={`Every prompt tagged with the ${artStyle.name} art style, across all subjects.`}
@@ -41,5 +44,7 @@ export default async function StylePage({ params }: { params: Promise<{ style: s
       ]}
       canonicalUrl={`https://thepromptgalaxy.com/style/${artStyle.slug}/`}
     />
+    <GuideStrip heading={`${artStyle.name} guides`} guides={guides} />
+    </>
   )
 }

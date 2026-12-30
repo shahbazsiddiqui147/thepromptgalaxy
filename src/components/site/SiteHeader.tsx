@@ -4,12 +4,15 @@ import { SearchForm } from '@/components/SearchForm'
 import { BrandMark } from '@/components/site/BrandMark'
 import { NavLinks } from '@/components/site/NavLinks'
 import { SocialIcons } from '@/components/site/SocialIcons'
+import { hasPublishedGuides } from '@/lib/guides'
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const guides = await hasPublishedGuides()
+
   return (
     <header className="nav site-header">
       <BrandMark />
-      <NavLinks />
+      <NavLinks guides={guides} />
       <SearchForm />
       <SocialIcons />
       <div className="header-actions">

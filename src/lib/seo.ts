@@ -123,6 +123,11 @@ export const STATIC_PAGES = {
     description:
       'Multi-step AI prompt chains: run each step in order in the same conversation, so every step carries context forward from the one before it.',
   },
+  '/guides/': {
+    title: pageTitle('Guides to AI Photo Prompts'),
+    description:
+      'Practical guides to AI photo prompts: how to keep your own face, get a professional headshot and recreate film looks, with prompts you can copy free.',
+  },
   '/privacy/': {
     title: pageTitle('Privacy Policy: Your Data and Cookies'),
     description:
@@ -145,6 +150,10 @@ export function styleMeta(name: string) {
       `Browse ${name} AI photo prompts from The Prompt Galaxy, free to copy. Each published prompt shows an example output, so you can judge the look.`,
     ),
   }
+}
+
+export function guideMeta(guide: { title: string; summary: string; seoTitle: string | null; seoDescription: string | null }) {
+  return { title: pageTitle(guide.seoTitle || guide.title), description: clampDescription(guide.seoDescription || guide.summary) }
 }
 
 export function comboMeta(style: string, subject: string) {
@@ -246,5 +255,40 @@ export function hubSchema({ path, name, description, crumbs, items }: { path: st
         itemListElement: [{ name: 'Home', path: '/' }, ...crumbs].map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, name: crumb.name, item: `${SITE_URL}${crumb.path}` })),
       },
     ],
+  }
+}
+
+type Person = { name: string; slug: string }
+
+const person = ({ name, slug }: Person) => ({ '@type': 'Person', name, url: `${SITE_URL}/authors/${slug}/` })
+
+export function articleSchema(article: {
+  path: string
+  title: string
+  description: string
+  image: string | null
+  publishedAt: string | null
+  updatedAt: string
+  author: Person | null
+}): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    mainEntityOfPage: `${SITE_URL}${article.path}`,
+    image: article.image ? [article.image] : undefined,
+    datePublished: article.publishedAt ?? undefined,
+    dateModified: article.updatedAt,
+    author: article.author ? person(article.author) : undefined,
+    publisher: { '@id': ORGANIZATION_ID },
+  }
+}
+
+export function profileSchema(author: Person & { bio: string; image: string | null }): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    mainEntity: { ...person(author), description: author.bio || undefined, image: author.image ?? undefined },
   }
 }

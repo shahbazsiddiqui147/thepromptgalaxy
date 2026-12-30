@@ -39,7 +39,7 @@ test('only links that add a filter or sort are nofollow', () => {
 
 test('every fixed page has a title and description of the right length, all different', () => {
   const pages = Object.entries(STATIC_PAGES)
-  assert.deepEqual(pages.map(([path]) => path).sort(), ['/', '/about/', '/browse/', '/chains/', '/contact/', '/premium/', '/privacy/', '/search/', '/style/', '/submit/', '/tool/'])
+  assert.deepEqual(pages.map(([path]) => path).sort(), ['/', '/about/', '/browse/', '/chains/', '/contact/', '/guides/', '/premium/', '/privacy/', '/search/', '/style/', '/submit/', '/tool/'])
   for (const [, page] of pages) {
     titleFits(page.title.absolute)
     descriptionFits(page.description)

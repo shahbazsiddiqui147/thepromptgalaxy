@@ -3,6 +3,8 @@ import { categoryMeta, hubRobots, hubSchema, pageAddress } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
+import { GuideStrip } from '@/components/site/GuideStrip'
+import { guidesShowing } from '@/lib/guides'
 import { catalogHref } from '@/lib/catalog'
 import { countPublishedPrompts, getPublishedPrompts, getSaveCountMap, getSubjectBySlug, getTools } from '@/lib/queries'
 import { sortPromptCards, toPromptCard, type PromptCardData } from '@/lib/promptView'
@@ -42,7 +44,7 @@ export default async function SubjectPage({
   const subject = await getSubjectBySlug(subjectSlug)
   if (!subject) notFound()
 
-  const [prompts, tools, saveCounts] = await Promise.all([getPublishedPrompts(), getTools(), getSaveCountMap()])
+  const [prompts, tools, saveCounts, guides] = await Promise.all([getPublishedPrompts(), getTools(), getSaveCountMap(), guidesShowing({ categoryId: subject.id })])
   const allCards = prompts.map((prompt) => toPromptCard(prompt, saveCounts[prompt.id] ?? 0, 'style'))
   const subjectCards = allCards.filter((card) => card.subjectId === subject.id)
   const sort = query.sort === 'new' ? 'new' : 'saved'
@@ -137,6 +139,7 @@ export default async function SubjectPage({
       sortNewHref={href({ sort: 'new' })}
       cards={visible}
     />
+    <GuideStrip heading={`${subject.name} guides`} guides={guides} />
     </>
   )
 }

@@ -4,6 +4,7 @@ import { getDb } from '@/db/client'
 import { adSettings, categories, contentTypes, media, prompts, promptTools, savedPrompts, siteSettings, styles, tools } from '@/db/schema'
 import { findPublished } from './content/prompts'
 import { toCategory, toMedia, toStyle, toTool } from './content/records'
+import { getGuideIndex } from './guides'
 import type { AdSettings, CategoryRecord, PromptRecord, SiteSettings, StyleRecord, ToolRecord } from './content/types'
 import type { SiteIndexData } from './siteIndex'
 
@@ -164,12 +165,13 @@ export function getPublishedPrompts(limit = 500): Promise<PromptRecord[]> {
 
 // Everything /sitemap.xml and /llms.txt list. Prompts are filtered to published ones.
 export const getSiteIndexData = cache(async (): Promise<SiteIndexData> => {
-  const [subjects, toolList, styleList, promptList] = await Promise.all([getSubjects(), getTools(), getArtStyles(), findPublished()])
+  const [subjects, toolList, styleList, promptList, guides] = await Promise.all([getSubjects(), getTools(), getArtStyles(), findPublished(), getGuideIndex()])
 
   const taxonomy = (items: { name: string; slug: string; description?: string | null; updatedAt: string }[]) =>
     items.map(({ name, slug, description, updatedAt }) => ({ name, slug, description, updatedAt }))
 
   return {
+    guides,
     subjects: taxonomy(subjects),
     tools: taxonomy(toolList),
     styles: taxonomy(styleList),

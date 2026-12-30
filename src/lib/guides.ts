@@ -10,6 +10,7 @@ import { findPublished } from './content/prompts'
 import { toMedia } from './content/records'
 import type { MediaRecord, PromptRecord } from './content/types'
 import { parseTable } from './guideTable'
+import type { IndexedGuide } from './siteIndex'
 
 export type GuideCard = {
   id: number
@@ -41,6 +42,16 @@ export type Guide = GuideCard & {
 
 const published = eq(guides.status, 'published')
 
+/** The code can be live before the migration has made these tables; until then there are no guides. */
+async function unlessMissing<T>(none: T, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if ((error as { code?: string }).code === '42P01') return none
+    throw error
+  }
+}
+
 async function cards(where: SQL | undefined, limit = 100): Promise<GuideCard[]> {
   const rows = await getDb()
     .select({ guide: guides, cover: media })
@@ -60,12 +71,11 @@ async function cards(where: SQL | undefined, limit = 100): Promise<GuideCard[]> 
   }))
 }
 
-export const listPublishedGuides = cache(() => cards(published))
+export const listPublishedGuides = cache(() => unlessMissing([], () => cards(published)))
 
-export const hasPublishedGuides = cache(async (): Promise<boolean> => {
-  const [row] = await getDb().select({ id: guides.id }).from(guides).where(published).limit(1)
-  return Boolean(row)
-})
+export const hasPublishedGuides = cache(() =>
+  unlessMissing(false, async () => (await getDb().select({ id: guides.id }).from(guides).where(published).limit(1)).length > 0),
+)
 
 async function authorWhere(where: SQL): Promise<Author | null> {
   const [row] = await getDb().select({ author: authors, avatar: media }).from(authors).leftJoin(media, eq(media.id, authors.avatarMediaId)).where(where).limit(1)
@@ -120,10 +130,12 @@ async function load(row: typeof guides.$inferSelect): Promise<Guide> {
   }
 }
 
-export const getGuideBySlug = cache(async (slug: string): Promise<Guide | null> => {
-  const [row] = await getDb().select().from(guides).where(and(published, eq(guides.slug, slug))).limit(1)
-  return row ? load(row) : null
-})
+export const getGuideBySlug = cache((slug: string) =>
+  unlessMissing<Guide | null>(null, async () => {
+    const [row] = await getDb().select().from(guides).where(and(published, eq(guides.slug, slug))).limit(1)
+    return row ? load(row) : null
+  }),
+)
 
 /** Draft or published, for the admin's preview only. Never use this on a public page. */
 export async function findGuideForPreview(id: number): Promise<Guide | null> {
@@ -143,30 +155,36 @@ function showsPrompt(filter: SQL | undefined): SQL {
 
 /** Published guides that show a prompt in this category and style; either may be left out. */
 export function guidesShowing({ categoryId, styleId }: { categoryId?: number; styleId?: number }, limit = 3): Promise<GuideCard[]> {
-  return cards(and(published, showsPrompt(and(categoryId ? eq(prompts.categoryId, categoryId) : undefined, styleId ? eq(prompts.styleId, styleId) : undefined))), limit)
+  const filter = and(categoryId ? eq(prompts.categoryId, categoryId) : undefined, styleId ? eq(prompts.styleId, styleId) : undefined)
+  return unlessMissing([], () => cards(and(published, showsPrompt(filter)), limit))
 }
 
 /** For a prompt page: guides that show this prompt, then guides that show others of its style. */
 export async function guidesForPrompt(promptId: number, styleId: number, limit = 3): Promise<GuideCard[]> {
-  const [own, sameStyle] = await Promise.all([cards(and(published, showsPrompt(eq(prompts.id, promptId))), limit), guidesShowing({ styleId }, limit)])
+  const [own, sameStyle] = await Promise.all([
+    unlessMissing([], () => cards(and(published, showsPrompt(eq(prompts.id, promptId))), limit)),
+    guidesShowing({ styleId }, limit),
+  ])
   return [...own, ...sameStyle.filter((guide) => !own.some((item) => item.id === guide.id))].slice(0, limit)
 }
 
 /** An author and their published guides. */
-export const getAuthorBySlug = cache(async (slug: string): Promise<(Author & { guides: GuideCard[] }) | null> => {
-  const author = await authorWhere(eq(authors.slug, slug))
-  return author ? { ...author, guides: await cards(and(published, eq(guides.authorId, author.id))) } : null
-})
-
-export type IndexedGuide = { title: string; slug: string; summary: string; updatedAt: string; authorSlug: string }
+export const getAuthorBySlug = cache((slug: string) =>
+  unlessMissing<(Author & { guides: GuideCard[] }) | null>(null, async () => {
+    const author = await authorWhere(eq(authors.slug, slug))
+    return author ? { ...author, guides: await cards(and(published, eq(guides.authorId, author.id))) } : null
+  }),
+)
 
 /** What the sitemap and llms.txt list: published guides, newest first. */
-export async function getGuideIndex(): Promise<IndexedGuide[]> {
-  const rows = await getDb()
-    .select({ guide: guides, authorSlug: authors.slug })
-    .from(guides)
-    .innerJoin(authors, eq(authors.id, guides.authorId))
-    .where(published)
-    .orderBy(desc(guides.publishedAt), desc(guides.id))
-  return rows.map(({ guide, authorSlug }) => ({ title: guide.title, slug: guide.slug ?? '', summary: guide.summary ?? '', updatedAt: guide.updatedAt.toISOString(), authorSlug }))
+export function getGuideIndex(): Promise<IndexedGuide[]> {
+  return unlessMissing([], async () => {
+    const rows = await getDb()
+      .select({ guide: guides, authorSlug: authors.slug })
+      .from(guides)
+      .innerJoin(authors, eq(authors.id, guides.authorId))
+      .where(published)
+      .orderBy(desc(guides.publishedAt), desc(guides.id))
+    return rows.map(({ guide, authorSlug }) => ({ title: guide.title, slug: guide.slug ?? '', summary: guide.summary ?? '', updatedAt: guide.updatedAt.toISOString(), authorSlug }))
+  })
 }

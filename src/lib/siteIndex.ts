@@ -18,7 +18,11 @@ export type IndexedPrompt = {
   updatedAt: string
 }
 
+export type IndexedGuide = { title: string; slug: string; summary: string; updatedAt: string; authorSlug: string }
+
 export type SiteIndexData = {
+  /** Published guides only, newest first. */
+  guides?: IndexedGuide[]
   subjects: IndexedTaxonomy[]
   tools: IndexedTaxonomy[]
   styles: IndexedTaxonomy[]
@@ -52,8 +56,15 @@ export function buildSitemap(data: SiteIndexData, minPromptsForCombo: number): S
   const tools = new Set(data.prompts.flatMap((prompt) => prompt.toolSlugs))
   const styles = new Set(data.prompts.map((prompt) => prompt.styleSlug))
 
+  const guides = data.guides ?? []
+  const authors = new Set(guides.map((guide) => guide.authorSlug))
+
   return [
     ...STATIC_PATHS.map((path) => entry(path)),
+    // Nothing to read at /guides/ until the first one is published.
+    ...(guides.length ? [entry('/guides/')] : []),
+    ...guides.map((guide) => entry(`/guides/${guide.slug}/`, guide.updatedAt)),
+    ...[...authors].map((slug) => entry(`/authors/${slug}/`)),
     ...(chains ? [entry('/chains/')] : []),
     ...data.subjects.filter((subject) => subjects.has(subject.slug)).map((subject) => entry(`/${subject.slug}/`, subject.updatedAt)),
     ...data.tools.filter((tool) => tools.has(tool.slug)).map((tool) => entry(`/tool/${tool.slug}/`, tool.updatedAt)),
@@ -93,11 +104,17 @@ export function buildLlmsText(data: SiteIndexData): string {
     return `- [${linkText(prompt.title)}](${SITE_URL}${promptPath(prompt)})${summary}`
   })
 
+  const guides = (data.guides ?? []).map((guide) => {
+    const summary = guide.summary ? `: ${oneLine(guide.summary)}` : ''
+    return `- [${linkText(guide.title)}](${SITE_URL}/guides/${guide.slug}/)${summary}`
+  })
+
   return [
     '# The Prompt Galaxy',
     '',
     `> A library of tested AI image prompts: ${plural(data.prompts.length, 'published prompt')} across ${plural(data.tools.length, 'tool')} and ${plural(data.subjects.length, 'category', 'categories')}.`,
     '',
+    ...section('Guides', guides),
     ...section('Categories', taxonomy(data.subjects, '/')),
     ...section('Tools', taxonomy(data.tools, '/tool/')),
     ...section('Art styles', taxonomy(data.styles, '/style/')),
