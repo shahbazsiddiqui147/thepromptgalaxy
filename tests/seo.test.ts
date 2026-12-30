@@ -17,6 +17,7 @@ import {
   toolMeta,
 } from '../src/lib/seo'
 import robots from '../src/app/robots'
+import * as robotsRoute from '../src/app/robots'
 import { buildSitemap, type SiteIndexData } from '../src/lib/siteIndex'
 
 const titleFits = (value: string) => assert.ok(value.length >= 45 && value.length <= 60, `title ${value.length}: ${value}`)
@@ -180,6 +181,19 @@ test('robots.txt keeps crawlers off filter and sort addresses, first or later in
   const disallow = (Array.isArray(rules) ? rules[0] : rules).disallow as string[]
   for (const key of ['style', 'tool', 'subject', 'sort']) for (const rule of [`/*?${key}=`, `/*&${key}=`]) assert.ok(disallow.includes(rule), rule)
   for (const rule of ['/admin/', '/api/', '/p/']) assert.ok(disallow.includes(rule), rule)
+})
+
+test('a rehearsal copy (SITE_NOINDEX=true) asks crawlers to stay off the whole site', () => {
+  process.env.SITE_NOINDEX = 'true'
+  try {
+    assert.deepEqual(robots(), { rules: { userAgent: '*', disallow: '/' } })
+  } finally {
+    delete process.env.SITE_NOINDEX
+  }
+})
+
+test('robots.txt is written per request, because SITE_NOINDEX is not set while the image is built', () => {
+  assert.equal((robotsRoute as { dynamic?: string }).dynamic, 'force-dynamic')
 })
 
 test('a fixed page says what kind of page it is', () => {

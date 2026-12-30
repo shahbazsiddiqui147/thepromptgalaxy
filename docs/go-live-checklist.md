@@ -23,23 +23,26 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
       - The server's address is public, so it can still be reached around Cloudflare. To close that,
         restrict this app to Cloudflare's address ranges with a Traefik middleware on this app only
         (the server hosts others).
+- [ ] `SITE_NOINDEX`: **must not be set** on the live app. It is for the rehearsal copy only, and
+      takes the whole site out of search.
 - [ ] Keep `PAYLOAD_SECRET` until clean-up (phase 8), so rolling back still works.
 - [ ] `MEDIA_BASE_URL` and the four `R2_*` variables stay as they are.
 
 ## Cutover
 
-1. Use the image the rehearsal built and tested. Its tag is the commit it was built from, which must
-   be the one being released, or differ from it only in documentation:
+1. Use the image the rehearsal built and tested. Only its database tools are used here; Coolify builds
+   the site itself from the release commit. Its tag is the commit it was built from, and nothing that
+   goes into the tools may have changed since:
 
    ```bash
    docker images tpg-release-tools
    ```
 
    ```bash
-   git diff --stat <tag> <release commit> -- . ':!docs' ':!HOSTING.md'    # must print nothing
+   git diff --stat <tag> <release commit> -- Dockerfile package.json pnpm-lock.yaml scripts/cms src/db    # must print nothing
    ```
 
-   If the image is gone (Coolify's cleanup can remove unused images) or the code has changed, run the
+   If the image is gone (Coolify's cleanup can remove unused images) or that prints anything, run the
    rehearsal's Blocks 0, B and 1 to 4 again, then Block 9.
 
 2. Create the `cms` tables, copy the data and prove the copy. The running site only reads `public`, so
@@ -58,13 +61,14 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
 
 3. Check the **live** app's health check in Coolify, because the new image is checked with these
    settings: path `/api/health/` (with the slash), port `3000`, host `127.0.0.1`, start period left
-   as it is. A host of `localhost` fails the deploy: in the container it is `::1`, and the server
+   as it is (on 30 December: start period 60, interval 10, timeout 5, retries 6). A host of `localhost` fails the deploy: in the container it is `::1`, and the server
    listens on IPv4 only.
 
 4. On the owner's OK, merge the release branch into `coolify`. It deploys.
 
 ## After
 
+- [ ] `/robots.txt` says `Allow: /`, not `Disallow: /` on its own line.
 - [ ] Home, a prompt page, `/tool/chatgpt/`, `/api/v1/prompts/` and `/sitemap.xml` answer.
 - [ ] Both admin accounts sign in at `/admin/`.
 - [ ] One image uploads and loads from the media domain.

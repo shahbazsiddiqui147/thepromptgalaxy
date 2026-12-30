@@ -296,6 +296,8 @@ for i in $(seq 1 36); do [ "$(http "$R_URL/api/health/" || true)" = 200 ] && bre
 [ "$(http "$R_URL/api/health/")" = 200 ] || fail "$R_URL does not answer (a certificate can take a few minutes: run this block again)"
 curl -s -D "$R_DIR/head.txt" -o "$R_DIR/home.html" --max-time 30 "$R_URL/"
 grep -qi '^x-robots-tag: *noindex' "$R_DIR/head.txt" || fail "the copy is not marked noindex"
+curl -s --max-time 30 "$R_URL/robots.txt" > "$R_DIR/robots.txt"
+if ! grep -qx 'Disallow: /' "$R_DIR/robots.txt" || grep -q '^Allow:' "$R_DIR/robots.txt"; then fail "robots.txt does not keep crawlers off the whole copy"; fi
 for header in strict-transport-security x-content-type-options x-frame-options referrer-policy content-security-policy; do
   grep -qi "^$header:" "$R_DIR/head.txt" || fail "no $header header"
 done

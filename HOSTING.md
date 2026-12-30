@@ -45,7 +45,7 @@ thepromptgalaxy.com (Next.js 16, with its own admin and database layer) runs on 
 | `R2_SECRET_ACCESS_KEY` | Secret of the same token. |
 | `NEXT_OUTPUT` | `standalone` |
 | `MEDIA_BASE_URL` | `https://media.thepromptgalaxy.com`, the custom domain of the R2 bucket. Required with the `R2_*` variables. |
-| `SITE_NOINDEX` | Only for a rehearsal copy: `true` sends `noindex, nofollow` on every public page. Never set it on the live app. |
+| `SITE_NOINDEX` | Only for a rehearsal copy: `true` sends `noindex, nofollow` on every public page and makes `robots.txt` disallow everything. Never set it on the live app. |
 | `MIN_APP_VERSION` | Optional. Oldest mobile app version the API reports as supported. |
 | `API_MAINTENANCE` | Optional. `true` makes `/api/v1/meta/` report maintenance. |
 | `API_RATE_LIMIT_PER_MINUTE` | Optional. Per-IP limit on `/api/v1`, default 300. |
