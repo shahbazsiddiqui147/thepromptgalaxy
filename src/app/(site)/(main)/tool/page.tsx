@@ -1,5 +1,5 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, hubSchema } from '@/lib/seo'
+import { STATIC_PAGES, hubSchema, pageAddress } from '@/lib/seo'
 import { toolPickEvent } from '@/lib/analytics/events'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/tool/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/tool/' },
+  ...pageAddress('/tool/'),
 }
 
 export default async function ToolHubPage() {

@@ -1,4 +1,4 @@
-import { STATIC_PAGES, hubRobots } from '@/lib/seo'
+import { STATIC_PAGES, hubRobots, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { getChainPrompts } from '@/lib/queries'
 import { ArchiveListing } from '@/components/ArchiveListing'
@@ -13,7 +13,7 @@ export async function generateMetadata({
   return {
     ...STATIC_PAGES['/chains/'],
     robots: hubRobots((await getChainPrompts()).length, await searchParams),
-    alternates: { canonical: 'https://thepromptgalaxy.com/chains/' },
+    ...pageAddress('/chains/'),
   }
 }
 

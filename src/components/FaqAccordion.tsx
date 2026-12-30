@@ -47,11 +47,10 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
             <span>{f.question}</span>
             <span style={{ color: 'var(--color-accent)' }}>{openIndex === i ? '−' : '+'}</span>
           </button>
-          {openIndex === i && (
-            <p id={`faq-answer-${i}`} style={{ color: 'var(--color-neutral-700)', fontSize: 13.5, lineHeight: 1.55, margin: '0 4px 16px' }}>
-              {f.answer}
-            </p>
-          )}
+          {/* Always in the page, so it can be read without a click. */}
+          <p id={`faq-answer-${i}`} hidden={openIndex !== i} style={{ color: 'var(--color-neutral-700)', fontSize: 13.5, lineHeight: 1.55, margin: '0 4px 16px' }}>
+            {f.answer}
+          </p>
         </div>
       ))}
     </div>

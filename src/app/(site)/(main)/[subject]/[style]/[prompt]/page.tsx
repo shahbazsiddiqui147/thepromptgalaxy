@@ -1,10 +1,18 @@
-import { clampDescription, pageTitle } from '@/lib/seo'
+import { clampDescription, pageAddress, pageTitle, type SocialImage } from '@/lib/seo'
+import { exampleMedia } from '@/lib/promptView'
+import type { PromptRecord } from '@/lib/content/types'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { PromptView } from '@/components/site/PromptView'
 import { getPromptBySlug } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
+
+/** The example output, previewed when the page is shared. */
+function cardImage(prompt: PromptRecord): SocialImage | undefined {
+  const media = exampleMedia(prompt)
+  return media?.url ? { url: media.url, width: media.width ?? undefined, height: media.height ?? undefined, alt: media.alt || prompt.title } : undefined
+}
 
 export async function generateMetadata({
   params,
@@ -21,7 +29,7 @@ export async function generateMetadata({
   return {
     title: pageTitle(prompt.seoTitle || prompt.title),
     description: clampDescription(prompt.seoDescription || prompt.quickAnswer || prompt.blurb),
-    alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/${prompt.slug}/` },
+    ...pageAddress(`/${subject.slug}/${artStyle.slug}/${prompt.slug}/`, cardImage(prompt)),
   }
 }
 

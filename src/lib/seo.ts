@@ -183,6 +183,26 @@ export function relFor(href: string): 'nofollow' | undefined {
   return new RegExp(`[?&](${FILTER_PARAMS.join('|')})=`).test(href) ? 'nofollow' : undefined
 }
 
+export type SocialImage = { url: string; width?: number; height?: number; alt: string }
+
+/** The card shown when a shared page has no picture of its own. */
+export const DEFAULT_SOCIAL_IMAGE: SocialImage = { url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: 'The Prompt Galaxy: tested AI image prompts to copy' }
+
+/** What every card says, whatever the page. Title and description are taken from the page's own. */
+export function socialDefaults(image: SocialImage = DEFAULT_SOCIAL_IMAGE, type: 'website' | 'article' = 'website') {
+  return {
+    openGraph: { type, siteName: SITE_NAME, images: [image] },
+    twitter: { card: 'summary_large_image' as const, images: [image] },
+  }
+}
+
+/** A page's canonical, og:url and social card together, so they cannot disagree. */
+export function pageAddress(path: string, image?: SocialImage, type?: 'website' | 'article') {
+  const url = `${SITE_URL}${path}`
+  const social = socialDefaults(image, type)
+  return { alternates: { canonical: url }, openGraph: { ...social.openGraph, url }, twitter: social.twitter } satisfies Metadata
+}
+
 const ORGANIZATION_ID = `${SITE_URL}/#organization`
 const WEBSITE_ID = `${SITE_URL}/#website`
 

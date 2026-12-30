@@ -1,5 +1,5 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, pageSchema } from '@/lib/seo'
+import { STATIC_PAGES, pageSchema, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLibraryStats } from '@/lib/queries'
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/about/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/about/' },
+  ...pageAddress('/about/'),
 }
 
 export default async function AboutPage() {

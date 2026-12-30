@@ -37,6 +37,12 @@ export function promptCopyText(prompt: PromptRecord): string {
   return prompt.promptText?.trim() ?? ''
 }
 
+/** The picture that shows what a prompt makes: its example output, or its cover. */
+export function exampleMedia(prompt: PromptRecord) {
+  const example = prompt.usesSteps ? prompt.steps[0]?.image : prompt.examples[0]?.image
+  return (example?.url ? example : prompt.cover) ?? null
+}
+
 export function toPromptCard(prompt: PromptRecord, saveCount = 0, eyebrow: 'subject' | 'style' = 'style'): PromptCardData {
   const { category, style, cover } = prompt
   return {

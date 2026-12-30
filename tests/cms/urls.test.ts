@@ -77,6 +77,29 @@ test('every kind of page is in the sitemap this test reads', async () => {
   for (const path of [...fixed, ...fromData]) assert.ok(paths.includes(path), `${path} is not in ${paths.join(' ')}`)
 })
 
+test('every page in the sitemap has its social card tags', { timeout: 600_000 }, async () => {
+  const xml = await (await fetch(`${base}/sitemap.xml`)).text()
+  const addresses = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
+  const tag = (html: string, name: string) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1]
+  const images = new Map<string, string | undefined>()
+  for (const address of addresses) {
+    const path = new URL(address).pathname
+    const html = await (await fetch(base + path)).text()
+    for (const name of ['og:title', 'og:description', 'og:site_name', 'og:image', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image']) {
+      assert.ok(tag(html, name), `${path} has no ${name}`)
+    }
+    assert.equal(tag(html, 'og:url'), address, path)
+    assert.equal(tag(html, 'twitter:card'), 'summary_large_image', path)
+    assert.equal(tag(html, 'og:title'), html.match(/<title>([^<]*)<\/title>/)?.[1], path)
+    images.set(path, tag(html, 'og:image'))
+  }
+  // A prompt is previewed with its example output; every other page with the site's card.
+  assert.equal(images.get('/portrait/retro/ten/'), 'https://media.example.test/example.webp')
+  assert.equal(images.get('/about/'), 'https://thepromptgalaxy.com/og-default.png')
+  const card = await fetch(`${base}/og-default.png`)
+  assert.equal(card.headers.get('content-type'), 'image/png')
+})
+
 test('every page names its sitemap address as canonical and no address has lost its slash', { timeout: 600_000 }, async () => {
   assert.deepEqual(await checkUrls(base), [], log.slice(-4000))
 })

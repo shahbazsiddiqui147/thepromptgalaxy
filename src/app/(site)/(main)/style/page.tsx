@@ -1,5 +1,5 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, hubSchema } from '@/lib/seo'
+import { STATIC_PAGES, hubSchema, pageAddress } from '@/lib/seo'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getArtStyles } from '@/lib/queries'
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/style/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/style/' },
+  ...pageAddress('/style/'),
 }
 
 export default async function StyleHubPage() {

@@ -5,6 +5,7 @@ import { ConsentBar } from '@/components/site/ConsentBar'
 import { TrackClicks } from '@/components/site/TrackClicks'
 import { analyticsConfig, FLOWETRA_ORIGIN, gtmSnippet } from '@/lib/analytics/config'
 import { getSiteSettings } from '@/lib/queries'
+import { socialDefaults } from '@/lib/seo'
 import './globals.css'
 
 // Every page under (site) reads the CMS (site settings, library stats) and the Docker build has no
@@ -21,6 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: 'Every look, every tool, charted in one place.',
     icons: faviconUrl ? { icon: faviconUrl } : undefined,
+    // For pages that set no card of their own.
+    ...socialDefaults(),
   }
 }
 

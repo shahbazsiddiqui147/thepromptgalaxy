@@ -1,5 +1,5 @@
 import { JsonLd } from '@/components/JsonLd'
-import { hubRobots, hubSchema, toolMeta } from '@/lib/seo'
+import { hubRobots, hubSchema, toolMeta, pageAddress } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CatalogView } from '@/components/site/CatalogView'
@@ -23,7 +23,7 @@ export async function generateMetadata({
   return {
     ...toolMeta(tool.name),
     robots: hubRobots(await countPublishedPrompts('tools.tool', tool.id), await searchParams),
-    alternates: { canonical: `https://thepromptgalaxy.com/tool/${tool.slug}/` },
+    ...pageAddress(`/tool/${tool.slug}/`),
   }
 }
 

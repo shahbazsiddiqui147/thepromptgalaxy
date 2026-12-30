@@ -9,7 +9,7 @@ import { CopyTextButton } from '@/components/site/CopyTextButton'
 import { ExampleWithReference, type PanelImage } from '@/components/site/ExampleWithReference'
 import { toolPickEvent } from '@/lib/analytics/events'
 import type { MediaRecord, PromptRecord } from '@/lib/content/types'
-import { promptCopyText, toPromptCard } from '@/lib/promptView'
+import { exampleMedia, promptCopyText, toPromptCard } from '@/lib/promptView'
 import { getAdSettings, getPromptsByIds, getPromptsBySubject, getSavedCount } from '@/lib/queries'
 import { relFor } from '@/lib/seo'
 
@@ -42,9 +42,7 @@ export async function PromptView({ prompt, preview = false }: { prompt: PromptRe
   const { tools, steps, usesSteps: chain } = prompt
   const primaryTool = tools[0]
   const copyText = promptCopyText(prompt)
-  const example =
-    (chain ? imageOf(steps[0]?.image, prompt.title) : imageOf(prompt.examples[0]?.image, prompt.title)) ??
-    imageOf(prompt.cover, prompt.title)
+  const example = imageOf(exampleMedia(prompt), prompt.title)
   const reference = imageOf(prompt.referenceImage, 'AI-generated sample face reference')
 
   // Hand-picked prompts in their chosen order, otherwise others from the same category.

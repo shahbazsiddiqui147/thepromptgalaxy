@@ -1,11 +1,11 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, pageSchema } from '@/lib/seo'
+import { STATIC_PAGES, pageSchema, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/privacy/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/privacy/' },
+  ...pageAddress('/privacy/'),
 }
 
 const SECTIONS = [

@@ -1,5 +1,4 @@
-import { STATIC_PAGES, relFor } from '@/lib/seo'
-import { SITE_URL } from '@/lib/siteIndex'
+import { STATIC_PAGES, relFor, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PromptCard } from '@/components/PromptCard'
@@ -10,7 +9,7 @@ import { sortPromptCards, toPromptCard } from '@/lib/promptView'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/search/'],
-  alternates: { canonical: `${SITE_URL}/search/` },
+  ...pageAddress('/search/'),
   robots: { index: false, follow: true },
 }
 

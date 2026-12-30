@@ -1,12 +1,12 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, pageSchema } from '@/lib/seo'
+import { STATIC_PAGES, pageSchema, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContactForm } from '@/components/site/ContactForm'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/contact/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/contact/' },
+  ...pageAddress('/contact/'),
 }
 
 export default function ContactPage() {

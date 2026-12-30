@@ -67,6 +67,7 @@ export async function checkUrls(base) {
       if (canonicals.length === 0) problems.push(`${path}: canonical is missing`)
       else if (canonicals.length > 1) problems.push(`${path}: has ${canonicals.length} canonicals`)
       else if (canonicals[0] !== listed) problems.push(`${path}: canonical is ${canonicals[0]}`)
+      if (ogUrls.length === 0) problems.push(`${path}: og:url is missing`)
       for (const ogUrl of ogUrls) if (ogUrl !== listed) problems.push(`${path}: og:url is ${ogUrl}`)
     } else {
       for (const canonical of canonicals) checkSlash(path, 'canonical', canonical)

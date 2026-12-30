@@ -1,4 +1,4 @@
-import { comboMeta, filterRobots } from '@/lib/seo'
+import { comboMeta, filterRobots, pageAddress } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import {
@@ -31,7 +31,7 @@ export async function generateMetadata({
   return {
     ...comboMeta(artStyle.name, subject.name),
     robots: filterRobots(await searchParams),
-    alternates: { canonical: `https://thepromptgalaxy.com/${subject.slug}/${artStyle.slug}/` },
+    ...pageAddress(`/${subject.slug}/${artStyle.slug}/`),
   }
 }
 

@@ -1,4 +1,4 @@
-import { hubRobots, styleMeta } from '@/lib/seo'
+import { hubRobots, styleMeta, pageAddress } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { countPublishedPrompts, getArtStyleBySlug, getPromptsByArtStyle } from '@/lib/queries'
@@ -19,7 +19,7 @@ export async function generateMetadata({
   return {
     ...styleMeta(artStyle.name),
     robots: hubRobots(await countPublishedPrompts('artStyle', artStyle.id), await searchParams),
-    alternates: { canonical: `https://thepromptgalaxy.com/style/${artStyle.slug}/` },
+    ...pageAddress(`/style/${artStyle.slug}/`),
   }
 }
 

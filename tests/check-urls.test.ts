@@ -6,8 +6,8 @@ import { checkUrls } from '../scripts/check-urls.mjs'
 
 const SITE = 'https://thepromptgalaxy.com'
 
-const page = ({ canonical, jsonLd, links = [] }: { canonical?: string; jsonLd?: object; links?: string[] }) =>
-  `<html><head>${canonical ? `<link rel="canonical" href="${canonical}"/>` : ''}${
+const page = ({ canonical, ogUrl = canonical, jsonLd, links = [] }: { canonical?: string; ogUrl?: string; jsonLd?: object; links?: string[] }) =>
+  `<html><head>${canonical ? `<link rel="canonical" href="${canonical}"/>` : ''}${ogUrl ? `<meta property="og:url" content="${ogUrl}"/>` : ''}${
     jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''
   }</head><body>${links.map((href) => `<a class="x" href="${href}">go</a>`).join('')}</body></html>`
 
@@ -42,9 +42,9 @@ test('a site that writes every address in full has no problems', async () => {
 
 test('a canonical that differs from the sitemap address is reported, slash or no slash', async () => {
   const problems = await problemsFor([`${SITE}/about/`, `${SITE}/contact/`, `${SITE}/privacy/`], {
-    '/about/': page({ canonical: `${SITE}/about` }),
-    '/contact/': page({ canonical: `${SITE}/contact-us/` }),
-    '/privacy/': page({}),
+    '/about/': page({ canonical: `${SITE}/about`, ogUrl: `${SITE}/about/` }),
+    '/contact/': page({ canonical: `${SITE}/contact-us/`, ogUrl: `${SITE}/contact/` }),
+    '/privacy/': page({ ogUrl: `${SITE}/privacy/` }),
   })
   assert.equal(problems.length, 3, problems.join('\n'))
   assert.match(problems.join('\n'), /\/about\/: canonical is https:\/\/thepromptgalaxy\.com\/about$/m)
@@ -52,9 +52,14 @@ test('a canonical that differs from the sitemap address is reported, slash or no
   assert.match(problems.join('\n'), /\/privacy\/: canonical is missing$/m)
 })
 
+test('a sitemap page without og:url is reported', async () => {
+  const problems = await problemsFor([`${SITE}/`], { '/': `<link rel="canonical" href="${SITE}/"/>` })
+  assert.deepEqual(problems, ['/: og:url is missing'])
+})
+
 test('a lost slash is reported in structured data, og:url, links, llms.txt, the API and pages outside the sitemap', async () => {
   const problems = await problemsFor([`${SITE}/`], {
-    '/': page({ canonical: `${SITE}/`, jsonLd: { '@graph': [{ itemListElement: [{ item: `${SITE}/tool` }] }] }, links: ['/search/', '/login', `${SITE}/style?sort=new`] }) + `<meta property="og:url" content="${SITE}/home"/>`,
+    '/': page({ canonical: `${SITE}/`, ogUrl: `${SITE}/home`, jsonLd: { '@graph': [{ itemListElement: [{ item: `${SITE}/tool` }] }] }, links: ['/search/', '/login', `${SITE}/style?sort=new`] }),
     '/search/': page({ canonical: `${SITE}/search` }),
     '/llms.txt': `- [About](${SITE}/about)`,
     '/api/v1/prompts/': JSON.stringify({ data: [{ webUrl: `${SITE}/portrait/retro/ten` }], nextCursor: null }),

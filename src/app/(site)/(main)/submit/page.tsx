@@ -1,12 +1,12 @@
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, pageSchema } from '@/lib/seo'
+import { STATIC_PAGES, pageSchema, pageAddress } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { SubmitForm } from '@/components/site/SubmitForm'
 import { getArtStyles, getSubjects, getTools } from '@/lib/queries'
 
 export const metadata: Metadata = {
   ...STATIC_PAGES['/submit/'],
-  alternates: { canonical: 'https://thepromptgalaxy.com/submit/' },
+  ...pageAddress('/submit/'),
 }
 
 export const dynamic = 'force-dynamic'

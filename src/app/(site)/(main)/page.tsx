@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { JsonLd } from '@/components/JsonLd'
-import { STATIC_PAGES, siteSchema } from '@/lib/seo'
-import { SITE_URL } from '@/lib/siteIndex'
+import { STATIC_PAGES, siteSchema, pageAddress } from '@/lib/seo'
 import Link from 'next/link'
 import { AdSlot } from '@/components/AdSlot'
 import { PromptCard } from '@/components/PromptCard'
@@ -18,7 +17,7 @@ import { toPromptCard } from '@/lib/promptView'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { ...STATIC_PAGES['/'], alternates: { canonical: `${SITE_URL}/` } }
+export const metadata: Metadata = { ...STATIC_PAGES['/'], ...pageAddress('/') }
 
 const STEPS = [
   { n: '01', title: 'Pick a category or tool', body: 'Start from what you’re making, or the tool you already use.' },
