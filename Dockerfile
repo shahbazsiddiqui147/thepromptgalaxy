@@ -36,23 +36,11 @@ ENV NEXT_OUTPUT=standalone \
 # test:access fails the build if an admin page, action or endpoint skips the sign-in check;
 # test:api fails it on any breaking change to /api/v1.
 RUN node --run test:access && node --run test:api && node_modules/.bin/next build --webpack
-# The password reset script runs in the final image and needs the pg driver there.
-RUN cd .next/standalone && node -e "require.resolve('pg')"
+# The database tools, as plain JavaScript in /app/cms, so the same image serves the site and does
+# the go-live copy: docker run <image> node cms/cutover.mjs
+RUN node scripts/cms/bundle.mjs .next/standalone/cms
 # The repo has no public/ folder; make sure the copy in the runner stage has a source.
 RUN mkdir -p public
-
-# ---- migrator (optional, one-off): database scripts against DATABASE_URI ----
-# The runner image has no TypeScript tooling, so these run from this stage:
-#   docker build --target migrator -t thepromptgalaxy-migrate .
-#   docker run --rm -e DATABASE_URI=... thepromptgalaxy-migrate                 # apply new migrations
-#   docker run --rm -e DATABASE_URI=... -e MEDIA_BASE_URL=... thepromptgalaxy-migrate \
-#     node --import tsx scripts/cms/cutover.ts                                  # once, at go-live
-# (the default build target is the last stage, `runner`, so this does not affect normal builds)
-FROM base AS migrator
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-ENV NODE_ENV=production
-CMD ["node", "--import", "tsx", "scripts/cms/migrate.ts"]
 
 # ---- runner: only what `node server.js` needs ----
 FROM node:${NODE_VERSION}-alpine AS runner
@@ -71,6 +59,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Locked out of /admin/? In the container: node scripts/admin-password.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/admin-password.mjs ./scripts/admin-password.mjs
+# The database tools and the password reset script run from this image, where nothing else can
+# supply a missing package. Fails the build, not the go-live, if one is absent.
+RUN node -e "require.resolve('pg'); require.resolve('@aws-sdk/client-s3')" \
+  && node cms/migrate.mjs 2>&1 | grep -q 'Set DATABASE_URI'
 # Writable folder for Next's image-optimisation and fetch cache.
 # images/ exists in the image so a volume mounted there inherits nextjs ownership.
 RUN mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache

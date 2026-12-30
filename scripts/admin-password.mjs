@@ -11,7 +11,7 @@ import { randomBytes, scryptSync } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import pg from 'pg'
 
-const MIN_LENGTH = 8
+const MIN_LENGTH = 12
 const email = process.argv[2]?.trim().toLowerCase()
 
 function fail(message) {
@@ -44,8 +44,8 @@ async function readPasswords() {
 /** The format lib/auth/password.ts verifies. */
 function hash(password) {
   const salt = randomBytes(16)
-  const key = scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 })
-  return `scrypt$16384$8$1$${salt.toString('base64')}$${key.toString('base64')}`
+  const key = scryptSync(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 128 * 1024 * 1024 })
+  return `scrypt$32768$8$3$${salt.toString('base64')}$${key.toString('base64')}`
 }
 
 if (!process.env.DATABASE_URI) fail('Set DATABASE_URI.')

@@ -203,11 +203,11 @@ test('subjects, styles, tools and content types: unique names, no deleting while
 })
 
 test('admin accounts: add, change, delete, and never lock everyone out', async () => {
-  await assert.rejects(people.saveUser(null, { email: 'bad', name: '', password: 'long-enough' }, 1), /email/)
-  await assert.rejects(people.saveUser(null, { email: 'a@b.test', name: '', password: 'short' }, 1), /8 characters/)
-  const id = await people.saveUser(null, { email: 'Second@Example.test', name: 'S', password: 'long-enough' }, 1)
-  await assert.rejects(people.saveUser(null, { email: 'second@example.test', name: '', password: 'long-enough' }, 1), /already/)
-  assert.equal(await auth.signIn('second@example.test', 'long-enough', 'a'), id)
+  await assert.rejects(people.saveUser(null, { email: 'bad', name: '', password: 'long-enough-password' }, 1), /email/)
+  await assert.rejects(people.saveUser(null, { email: 'a@b.test', name: '', password: 'eleven-char' }, 1), /12 characters/)
+  const id = await people.saveUser(null, { email: 'Second@Example.test', name: 'S', password: 'long-enough-password' }, 1)
+  await assert.rejects(people.saveUser(null, { email: 'second@example.test', name: '', password: 'long-enough-password' }, 1), /already/)
+  assert.equal(await auth.signIn('second@example.test', 'long-enough-password', 'a'), id)
 
   const theirs = await auth.createAdminSession(id)
   await people.saveUser(id, { email: 'second@example.test', name: 'S2', password: 'another-long-one' }, 1)
@@ -222,7 +222,7 @@ test('changing your own password needs the current one and keeps this session', 
   const here = await auth.createAdminSession(1)
   const elsewhere = await auth.createAdminSession(1)
   await assert.rejects(people.changePassword(1, 'wrong', 'brand-new-password', here), /current/)
-  await assert.rejects(people.changePassword(1, ADMIN_PASSWORD, 'short', here), /8 characters/)
+  await assert.rejects(people.changePassword(1, ADMIN_PASSWORD, 'short', here), /12 characters/)
   await people.changePassword(1, ADMIN_PASSWORD, 'brand-new-password', here)
   assert.ok(await auth.userForToken(here))
   assert.equal(await auth.userForToken(elsewhere), null)

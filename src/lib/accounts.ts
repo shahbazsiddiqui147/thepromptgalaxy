@@ -7,7 +7,8 @@ import { and, asc, eq, lte, max, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { customers, customerSessions, prompts, savedPrompts } from '@/db/schema'
 import { claimSignIn, clearSignIn, createLimiter } from './auth/attempts'
-import { hashPassword, verifyPassword } from './auth/password'
+import { atLeast, SIGN_IN_FLOOR_MS } from './auth/floor'
+import { decoyVerify, hashPassword, needsRehash, verifyPassword } from './auth/password'
 
 export const SESSION_SECONDS = 7200
 
@@ -34,19 +35,26 @@ const addresses = createLimiter(20, 15 * 60_000)
  * The account's id, or null for a wrong password, an unknown address, too many
  * tries from this address, or this address being locked out of this account.
  */
-export async function authenticate(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
+export function authenticate(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
+  // Every answer takes the same time, so it says nothing about whether the account exists.
+  return atLeast(SIGN_IN_FLOOR_MS, check(email, password, address, now))
+}
+
+async function check(email: string, password: string, address: string, now: Date): Promise<number | null> {
   if (!addresses.take(address, now.getTime())) return null
   const db = getDb()
   const [account] = await db.select().from(customers).where(byEmail(email))
-  if (!account) return null
-  const pair = `customer:${account.id}:${address}`
-  if (!claimSignIn(pair, account.passwordHash, now.getTime())) return null
+  const pair = account && `customer:${account.id}:${address}`
+  if (!account || !pair || !claimSignIn(pair, account.passwordHash, now.getTime())) {
+    await decoyVerify(password)
+    return null
+  }
   if (!(await verifyPassword(password, account.passwordHash))) return null
 
   clearSignIn(pair)
   addresses.refund(address)
-  // Accounts copied from Payload move to the current hash at their first sign-in.
-  if (!account.passwordHash.startsWith('scrypt$')) {
+  // Older hashes, Payload's included, move to the current one at the next sign-in.
+  if (needsRehash(account.passwordHash)) {
     await db.update(customers).set({ passwordHash: await hashPassword(password) }).where(eq(customers.id, account.id))
   }
   return account.id

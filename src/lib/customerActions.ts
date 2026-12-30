@@ -2,11 +2,14 @@
 
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { authenticate, createCustomer, createSession, endSession, SESSION_SECONDS } from '@/lib/accounts'
+import { authenticate, createSession, endSession, SESSION_SECONDS } from '@/lib/accounts'
 import { addressKey } from '@/lib/auth/address'
 import { CUSTOMER_COOKIE_NAME } from '@/lib/customerAuth'
+import { EMAIL_MAX } from '@/lib/forms/fields'
+import { registerCustomer } from '@/lib/signup'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Far longer than any real password, and short enough to be cheap to refuse.
+const LOGIN_PASSWORD_MAX = 1000
 
 async function startSession(customerId: number): Promise<never> {
   const { token } = await createSession(customerId)
@@ -22,26 +25,14 @@ async function startSession(customerId: number): Promise<never> {
 }
 
 export async function signupAction(formData: FormData): Promise<void> {
-  const name = String(formData.get('name') ?? '').trim()
-  const email = String(formData.get('email') ?? '').trim().toLowerCase()
-  const password = String(formData.get('password') ?? '')
-
-  if (!name || !email || !password) {
-    redirect('/register?error=missing_fields')
+  const fields: Record<string, string> = {}
+  for (const [key, value] of formData) if (typeof value === 'string') fields[key] = value
+  const result = await registerCustomer(fields, addressKey(await headers()))
+  if ('error' in result) {
+    // A filled honeypot is a script: send it on its way without saying why.
+    redirect(result.error === 'bot' ? '/login' : `/register?error=${result.error}`)
   }
-  if (!EMAIL_RE.test(email)) {
-    redirect('/register?error=invalid_email')
-  }
-  if (password.length < 8) {
-    redirect('/register?error=weak_password')
-  }
-
-  const id = await createCustomer(name, email, password)
-  if (id === null) {
-    redirect('/register?error=email_taken')
-  }
-
-  await startSession(id)
+  await startSession(result.id)
 }
 
 export async function loginAction(formData: FormData): Promise<void> {
@@ -50,6 +41,10 @@ export async function loginAction(formData: FormData): Promise<void> {
 
   if (!email || !password) {
     redirect('/login?error=missing_fields')
+  }
+
+  if (email.length > EMAIL_MAX || password.length > LOGIN_PASSWORD_MAX) {
+    redirect('/login?error=invalid_credentials')
   }
 
   const id = await authenticate(email, password, addressKey(await headers()))

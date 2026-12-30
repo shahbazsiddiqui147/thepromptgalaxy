@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { loginAction } from '@/lib/customerActions'
+import { EMAIL_MAX } from '@/lib/forms/fields'
 
 export const metadata: Metadata = {
   title: 'Log in',
@@ -31,7 +32,7 @@ export default async function LoginPage({
           <form action={loginAction} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="field">
               <label htmlFor="login-email">Email</label>
-              <input id="login-email" className="input" type="email" name="email" placeholder="you@example.com" required autoComplete="email" />
+              <input id="login-email" className="input" type="email" name="email" placeholder="you@example.com" required maxLength={EMAIL_MAX} autoComplete="email" />
             </div>
             <div className="field">
               <label htmlFor="login-password">Password</label>

@@ -12,8 +12,9 @@ test('the crawler reporter runs on public addresses', () => {
   }
 })
 
-test('it stays off the admin, dashboard, API and build files', () => {
-  for (const url of ['/admin', '/admin/', '/admin/collections/prompts/', '/dashboard/', '/api/me/', '/api/v1/prompts/', '/_next/static/chunks/a.js', '/_next/image', '/favicon.ico']) {
+// Admin pages pass through for their security policy; tests below show they are never reported.
+test('it stays off the API and build files', () => {
+  for (const url of ['/api/me/', '/api/v1/prompts/', '/admin/api/upload/', '/_next/static/chunks/a.js', '/_next/image', '/favicon.ico']) {
     assert.equal(runs(url), false, url)
   }
 })
@@ -38,6 +39,17 @@ test('a person, or an unset key, sends nothing', (t) => {
   proxy(request('Mozilla/5.0 Chrome/140.0'), event)
   delete process.env.NEXT_PUBLIC_FLOWETRA_SITE_KEY
   proxy(request('GPTBot/1.2'), event)
+  assert.equal(send.mock.callCount(), 0)
+})
+
+test('a crawler on an admin page is not reported', (t) => {
+  process.env.NEXT_PUBLIC_FLOWETRA_SITE_KEY = '0123456789abcdef0123456789abcdef'
+  const send = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }))
+  const event = { waitUntil: () => assert.fail('nothing to wait for') } as unknown as NextFetchEvent
+  for (const path of ['/admin/', '/admin/login/', '/dashboard/']) {
+    proxy(new NextRequest(`https://thepromptgalaxy.com${path}`, { headers: { 'user-agent': 'GPTBot/1.2' } }), event)
+  }
+  delete process.env.NEXT_PUBLIC_FLOWETRA_SITE_KEY
   assert.equal(send.mock.callCount(), 0)
 })
 

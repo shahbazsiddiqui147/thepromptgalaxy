@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { saveUserAction } from '@/lib/admin/actions/users'
 import { requireAdmin } from '@/lib/admin/session'
+import { MIN_PASSWORD } from '@/lib/admin/people'
 import { ActionForm, SubmitButton } from '@/components/dashboard/ui'
 
 export const metadata: Metadata = { title: 'New admin' }
@@ -29,7 +30,7 @@ export default async function NewUserPage() {
         </div>
         <div className="field">
           <label htmlFor="user-password">Password</label>
-          <input id="user-password" className="input" name="password" type="password" autoComplete="new-password" minLength={8} required />
+          <input id="user-password" className="input" name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD} required />
         </div>
         <SubmitButton>Create admin</SubmitButton>
       </ActionForm>

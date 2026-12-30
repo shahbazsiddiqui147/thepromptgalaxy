@@ -7,6 +7,8 @@ import { and, count, eq, gt, isNotNull, lt, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { contactMessages, promptSubmissions } from '@/db/schema'
 import { sessionSecret } from '@/lib/admin/cookie'
+import { isPlainEmail } from '@/lib/email'
+import { cleanText } from '@/lib/text'
 import { EMAIL_MAX, HONEYPOT } from './fields'
 
 /** An error whose message is meant to be shown to the visitor. */
@@ -26,14 +28,14 @@ export function checkPace(fields: Fields): void {
 }
 
 export function required(fields: Fields, name: string, max: number, label: string): string {
-  const value = (fields[name] ?? '').trim()
+  const value = cleanText(fields[name] ?? '').trim()
   if (!value) throw new FormError(`Add ${label}.`)
   if (value.length > max) throw new FormError(`Shorten ${label}: ${max} characters at most.`)
   return value
 }
 
 export function emailAddress(value: string): string {
-  if (value.length > EMAIL_MAX || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new FormError('That email address does not look right.')
+  if (value.length > EMAIL_MAX || !isPlainEmail(value)) throw new FormError('That email address does not look right.')
   return value
 }
 

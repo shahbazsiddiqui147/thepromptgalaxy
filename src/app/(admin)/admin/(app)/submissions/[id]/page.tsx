@@ -6,6 +6,7 @@ import { approveSubmissionAction, deleteSubmissionAction, rejectSubmissionAction
 import { formatWhen, readId } from '@/lib/admin/http'
 import { getSubmission } from '@/lib/admin/inbox'
 import { requireAdmin } from '@/lib/admin/session'
+import { mailtoHref } from '@/lib/email'
 
 export const metadata: Metadata = { title: 'Submission' }
 
@@ -31,7 +32,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
       <div className="dash-stack">
         {sent.email ? (
           <p>
-            From <a href={`mailto:${sent.email}`}>{sent.email}</a>
+            From {mailtoHref(sent.email) ? <a href={mailtoHref(sent.email)!}>{sent.email}</a> : sent.email}
           </p>
         ) : (
           <p className="dash-hint">No email address was given.</p>

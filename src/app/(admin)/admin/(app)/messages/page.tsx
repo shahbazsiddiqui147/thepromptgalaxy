@@ -6,6 +6,7 @@ import { deleteMessageAction, setMessageStateAction } from '@/lib/admin/actions/
 import { formatWhen, one, readPage, type SearchParams } from '@/lib/admin/http'
 import { listMessages, MESSAGE_STATES, type MessageState } from '@/lib/admin/inbox'
 import { requireAdmin } from '@/lib/admin/session'
+import { mailtoHref } from '@/lib/email'
 
 export const metadata: Metadata = { title: 'Messages' }
 
@@ -46,7 +47,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
         {docs.map((message) => (
           <article key={message.id} className="dash-panel dash-stack">
             <header>
-              <strong>{message.name}</strong> · <a href={`mailto:${message.email}`}>{message.email}</a>
+              <strong>{message.name}</strong> · {mailtoHref(message.email) ? <a href={mailtoHref(message.email)!}>{message.email}</a> : message.email}
               <p className="dash-hint">
                 {message.reason} · {formatWhen(message.createdAt)}
               </p>

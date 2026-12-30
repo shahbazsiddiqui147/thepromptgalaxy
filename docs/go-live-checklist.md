@@ -8,7 +8,8 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
 - [ ] Mail to `hello@` and `privacy@thepromptgalaxy.com` arrives (Cloudflare Email Routing). **Nothing
       is deployed until this has passed:** the contact and privacy pages print both addresses.
 - [ ] The rehearsal on the server (phase 6) passed, including real images loading.
-- [ ] Sign-in and public forms have had their security review.
+- [ ] The security review's fixes are in the commit being released. New admin passwords need 12
+      characters; existing ones keep working.
 - [ ] Content editing has stopped.
 - [ ] A fresh database backup exists and is copied off the server.
 
@@ -27,15 +28,15 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
 
 ## Cutover
 
-1. Build the migrator from the release branch:
+1. Use the image the rehearsal built and tested. Its tag is the commit, which must be the one being
+   released:
 
    ```bash
-   cd /root && rm -rf tpg-release \
-     && git clone --branch feat/custom-cms --depth 1 https://github.com/shahbazsiddiqui147/thepromptgalaxy.git tpg-release \
-     && cd tpg-release && git log -1 --format='commit=%h %s' \
-     && docker build --target migrator -t tpg-migrator:release . \
-     && echo BUILD_OK
+   docker images tpg-release-tools
    ```
+
+   If it is gone (Coolify's cleanup can remove unused images) or the branch has moved on, run the
+   rehearsal's Blocks 0, B and 1 to 4 again, then Block 9.
 
 2. Create the `cms` tables, copy the data and prove the copy. The running site only reads `public`, so
    it is unaffected. Every image is requested from the media domain.
@@ -45,7 +46,7 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
    NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{println $k}}{{end}}' $DB | head -1)
    export DATABASE_URI=$(docker exec $APP printenv DATABASE_URI)
    docker run --rm --network "$NET" -e DATABASE_URI -e MEDIA_BASE_URL=https://media.thepromptgalaxy.com \
-     tpg-migrator:release node --import tsx scripts/cms/cutover.ts
+     tpg-release-tools:<commit> node cms/cutover.mjs
    unset DATABASE_URI
    ```
 

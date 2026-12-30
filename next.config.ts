@@ -6,6 +6,16 @@ import type { NextConfig } from 'next'
 // server in .next/standalone. Left unset (Vercel, local dev) the build output is unchanged.
 const standalone = process.env.NEXT_OUTPUT === 'standalone'
 
+// Set on every response. The content security policy for pages is in src/proxy.ts,
+// because it names the media domain, which is only known when the server runs.
+const securityHeaders = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+]
+const apiPolicy = [{ key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'" }]
+
 const nextConfig: NextConfig = {
   ...(standalone
     ? {
@@ -16,6 +26,13 @@ const nextConfig: NextConfig = {
       }
     : {}),
   trailingSlash: true,
+  async headers() {
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/api/:path*', headers: apiPolicy },
+      { source: '/admin/api/:path*', headers: apiPolicy },
+    ]
+  },
   // The admin moved; old bookmarks keep working.
   async redirects() {
     return [

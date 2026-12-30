@@ -11,7 +11,7 @@ const payloadStyle = (password: string) => {
 
 test('a new hash verifies with the same password only', async () => {
   const stored = await hashPassword('correct horse battery')
-  assert.match(stored, /^scrypt\$16384\$8\$1\$/)
+  assert.match(stored, /^scrypt\$32768\$8\$3\$/)
   assert.equal(await verifyPassword('correct horse battery', stored), true)
   assert.equal(await verifyPassword('correct horse batterY', stored), false)
 })

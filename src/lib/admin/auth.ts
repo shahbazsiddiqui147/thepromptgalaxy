@@ -7,7 +7,8 @@ import { and, eq, lte, ne, sql } from 'drizzle-orm'
 import { getDb } from '@/db/client'
 import { users, userSessions } from '@/db/schema'
 import { claimSignIn, clearSignIn, createLimiter, forgetSignIns } from '@/lib/auth/attempts'
-import { hashPassword, verifyPassword } from '@/lib/auth/password'
+import { atLeast, SIGN_IN_FLOOR_MS } from '@/lib/auth/floor'
+import { decoyVerify, hashPassword, needsRehash, verifyPassword } from '@/lib/auth/password'
 
 export const IDLE_SECONDS = 2 * 60 * 60
 export const MAX_SECONDS = 12 * 60 * 60
@@ -22,30 +23,31 @@ export const forgetAttempts = () => {
   forgetSignIns()
 }
 
-// Checked against when there is no such account, so both cases take as long.
-let decoy: Promise<string> | undefined
-
 /**
  * The admin's id, or null for a wrong password, unknown address, too many tries
  * from this address, or this address being locked out of this account.
  */
-export async function signIn(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
+export function signIn(email: string, password: string, address: string, now = new Date()): Promise<number | null> {
+  // Every answer takes the same time, so it says nothing about whether the account exists.
+  return atLeast(SIGN_IN_FLOOR_MS, check(email, password, address, now))
+}
+
+async function check(email: string, password: string, address: string, now: Date): Promise<number | null> {
   if (!addresses.take(address, now.getTime())) return null
 
   const db = getDb()
   const [account] = await db.select().from(users).where(eq(sql`lower(${users.email})`, email.trim().toLowerCase()))
-  if (!account) {
-    await verifyPassword(password, await (decoy ??= hashPassword(randomBytes(16).toString('hex'))))
+  const pair = account && `admin:${account.id}:${address}`
+  if (!account || !pair || !claimSignIn(pair, account.passwordHash, now.getTime())) {
+    await decoyVerify(password)
     return null
   }
-  const pair = `admin:${account.id}:${address}`
-  if (!claimSignIn(pair, account.passwordHash, now.getTime())) return null
   if (!(await verifyPassword(password, account.passwordHash))) return null
 
   clearSignIn(pair)
   addresses.refund(address)
-  // Accounts copied from Payload move to the current hash at their first sign-in.
-  if (!account.passwordHash.startsWith('scrypt$')) {
+  // Older hashes, Payload's included, move to the current one at the next sign-in.
+  if (needsRehash(account.passwordHash)) {
     await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, account.id))
   }
   return account.id

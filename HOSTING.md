@@ -67,7 +67,7 @@ Read-only, under `/api/v1/`: `meta`, `tools`, `styles`, `categories`, `prompts`,
 
 ## Schema
 
-The app's tables are in the Postgres schema `cms`, defined in `src/db/schema.ts`. After a change, run `pnpm cms:generate`, commit the SQL in `src/db/migrations/`, back up, then apply it with the migrator image (see the Dockerfile). The tables Payload used are still in `public` until the clean-up. Going live: [docs/go-live-checklist.md](docs/go-live-checklist.md).
+The app's tables are in the Postgres schema `cms`, defined in `src/db/schema.ts`. After a change, run `pnpm cms:generate`, commit the SQL in `src/db/migrations/`, back up, then apply it with `node cms/migrate.mjs` in a container of the new image (`DATABASE_URI` set) before that image goes live.
 
 ## Database
 
@@ -90,6 +90,15 @@ No scheduled backups are configured yet. Add one in Coolify under thepromptgalax
 
 - `https://thepromptgalaxy.com/admin/` (`/dashboard/` redirects there).
 - Locked out: in the app container run `node scripts/admin-password.mjs` to list the accounts, then again with an email address to set a new password.
+
+## Security
+
+- Fixed headers (HSTS, nosniff, frame and referrer rules) are in `next.config.ts`; the content
+  security policy is in `src/lib/security/csp.ts`. **A new tag in Google Tag Manager that loads from
+  another company is blocked until its address is added there.**
+- Limits: 5 sign-ups an hour per address; contact messages stop at 500 unread; sign-in refusals all
+  take one second.
+- Failed database queries are logged with their code and query text, never the values.
 
 ## Email
 

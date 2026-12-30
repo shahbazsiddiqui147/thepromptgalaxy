@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Honeypot } from '@/components/site/Honeypot'
 import { signupAction } from '@/lib/customerActions'
+import { EMAIL_MAX, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@/lib/forms/fields'
 
 export const metadata: Metadata = {
   title: 'Create account',
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 const ERROR_MESSAGES: Record<string, string> = {
   missing_fields: 'Please fill in your name, email, and password.',
   invalid_email: 'That email address doesn’t look right.',
-  weak_password: 'Password must be at least 8 characters.',
+  weak_password: `Password must be at least ${PASSWORD_MIN} characters.`,
+  too_long: 'One of those is too long. Shorten it and try again.',
+  too_many: 'Too many sign-ups from your network. Please try again in an hour.',
   email_taken: 'An account with that email already exists.',
 }
 
@@ -41,16 +45,17 @@ export default async function RegisterPage({
           <form action={signupAction} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="field">
               <label htmlFor="register-name">Display name</label>
-              <input id="register-name" className="input" type="text" name="name" placeholder="Your display name" required autoComplete="nickname" />
+              <input id="register-name" className="input" type="text" name="name" placeholder="Your display name" required maxLength={NAME_MAX} autoComplete="nickname" />
             </div>
             <div className="field">
               <label htmlFor="register-email">Email</label>
-              <input id="register-email" className="input" type="email" name="email" placeholder="you@example.com" required autoComplete="email" />
+              <input id="register-email" className="input" type="email" name="email" placeholder="you@example.com" required maxLength={EMAIL_MAX} autoComplete="email" />
             </div>
             <div className="field">
               <label htmlFor="register-password">Password</label>
-              <input id="register-password" className="input" type="password" name="password" placeholder="At least 8 characters" required autoComplete="new-password" minLength={8} />
+              <input id="register-password" className="input" type="password" name="password" placeholder={`At least ${PASSWORD_MIN} characters`} required autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} />
             </div>
+            <Honeypot />
             <button type="submit" className="btn btn-primary btn-block" style={{ padding: '13px 16px', fontSize: 15 }}>
               Create account
             </button>

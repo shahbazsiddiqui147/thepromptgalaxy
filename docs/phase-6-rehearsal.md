@@ -12,12 +12,13 @@ database and the `coolify` branch are not changed. It takes a test address that 
 - Step A and Step B are the owner's, not the bot's: they create and enter secrets. No block prints a secret.
 - The copy holds the admin accounts' password hashes and is reachable from the internet while it
   exists. Run the cleanup the same day.
-- Block 2 and Block 5 build Docker images on the server and use memory and CPU for several minutes.
-  Pick a quiet hour: other apps run here.
+- Block 3 has Coolify build the app on the server, which uses memory and CPU for several minutes.
+  Pick a quiet hour: other apps run here. It is the only build: nothing is built by hand, and nothing
+  on anyone's PC.
 
 ## What the rehearsal app gets
 
-Block 4 sets these through the Coolify API, all runtime only.
+Block 2 sets these through the Coolify API, all runtime only.
 
 | Name | Value |
 | --- | --- |
@@ -58,6 +59,7 @@ db() { docker exec "$R_DBC" psql -U tpg -v ON_ERROR_STOP=1 -At "$@" </dev/null; 
 db_stdin() { docker exec -i "$R_DBC" psql -U tpg -v ON_ERROR_STOP=1 -qAt "$@"; }
 prod_container() { docker ps -qf "name=$R_PROD_APP" | head -1; }
 prod_env() { docker exec "$(prod_container)" printenv "$1" </dev/null; }
+reh_container() { docker ps -qf "name=$REH_UUID" | head -1; }
 save() { printf '%s=%q\n' "$1" "$2" >> "$R_DIR/state.env"; }
 load() { for f in state.env secrets.env; do if [ -f "$R_DIR/$f" ]; then . "$R_DIR/$f"; fi; done; }
 # api METHOD PATH [BODY_FILE]: status in R_STATUS, reply in $R_DIR/api.json
@@ -81,7 +83,7 @@ for v in DATABASE_URI R2_ENDPOINT R2_BUCKET; do prod_env $v >/dev/null || fail "
 free_kb=$(df -Pk / | awk 'NR==2 {print $4}'); echo "free disk: $((free_kb / 1024 / 1024)) GB"
 [ "$free_kb" -ge 8000000 ] || fail "less than 8 GB of disk free"
 mem_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo); echo "free memory: $((mem_kb / 1024 / 1024)) GB"
-[ "$mem_kb" -ge 3000000 ] || fail "less than 3 GB of memory free for the builds"
+[ "$mem_kb" -ge 3000000 ] || fail "less than 3 GB of memory free for the build"
 git ls-remote --exit-code "$R_REPO" "refs/heads/$R_BRANCH" | awk '{print "branch commit: " substr($1,1,7)}'
 [ "$(http "$R_PROD_URL/")" = 200 ] || fail "the live site does not answer 200"
 BLOCK
@@ -151,57 +153,11 @@ save REH_SESSION_SECRET "$(openssl rand -hex 32)"
 BLOCK
 ```
 
-## Block 2: run the go-live copy and verification on the copy
+## Block 2: create the rehearsal app
 
 ```bash
 bash <<'BLOCK'
 . /root/tpg-rehearsal/lib.sh; load; block 2
-case "$REH_DATABASE_URI" in */"$R_DB" | */"$R_DB"\?*) ;; *) fail "the address does not point at $R_DB" ;; esac
-rm -rf "$R_DIR/src"
-git clone -q --depth 1 --branch "$R_BRANCH" "$R_REPO" "$R_DIR/src"
-git -C "$R_DIR/src" log -1 --format='commit: %h %s'
-docker build -q --target migrator -t tpg-migrator:rehearsal "$R_DIR/src"
-network=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$R_DBC" | head -1)
-DATABASE_URI="$REH_DATABASE_URI" docker run --rm --network "$network" -e DATABASE_URI -e MEDIA_BASE_URL="$R_MEDIA" \
-  tpg-migrator:rehearsal node --import tsx scripts/cms/cutover.ts 2>&1 | tee "$R_DIR/cutover.log"
-grep -q '^CUTOVER_OK' "$R_DIR/cutover.log" || fail "the copy or its verification did not pass"
-grep -Eq '^ok +media files' "$R_DIR/cutover.log" || fail "not every image answered on $R_MEDIA"
-[ -z "$(db -d tpg -c "select 1 from information_schema.schemata where schema_name='cms'")" ] || fail "the live database has a cms schema"
-echo "the live database is unchanged"
-BLOCK
-```
-
-## Block 3: prove the R2 key is read-only
-
-Reads one existing image's details, then asks to delete a name that does not exist. A read-only key
-must be refused (403), so nothing in the bucket can change either way.
-
-```bash
-bash <<'BLOCK'
-. /root/tpg-rehearsal/lib.sh; load; block 3
-export R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
-export R2_ENDPOINT=$(prod_env R2_ENDPOINT) R2_BUCKET=$(prod_env R2_BUCKET)
-export FILE=$(db -d "$R_DB" -c 'select filename from cms.media order by id limit 1')
-docker run --rm -e R2_ENDPOINT -e R2_BUCKET -e R2_ACCESS_KEY_ID -e R2_SECRET_ACCESS_KEY -e FILE tpg-migrator:rehearsal node -e '
-const { S3Client, HeadObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3")
-const e = process.env
-const s3 = new S3Client({ endpoint: e.R2_ENDPOINT, region: "auto", forcePathStyle: true,
-  credentials: { accessKeyId: e.R2_ACCESS_KEY_ID, secretAccessKey: e.R2_SECRET_ACCESS_KEY } })
-const status = (sent) => sent.then((r) => r.$metadata.httpStatusCode, (x) => x.$metadata?.httpStatusCode ?? x.message)
-;(async () => {
-  const read = await status(s3.send(new HeadObjectCommand({ Bucket: e.R2_BUCKET, Key: e.FILE })))
-  const remove = await status(s3.send(new DeleteObjectCommand({ Bucket: e.R2_BUCKET, Key: "rehearsal-no-such-file-" + Date.now() })))
-  console.log("read=" + read + " (want 200)  delete=" + remove + " (want 403)")
-  process.exit(read === 200 && remove === 403 ? 0 : 1)
-})()'
-BLOCK
-```
-
-## Block 4: create the rehearsal app
-
-```bash
-bash <<'BLOCK'
-. /root/tpg-rehearsal/lib.sh; load; block 4
 api GET /applications; [ "$R_STATUS" = 200 ] || fail "listing apps answered $R_STATUS"
 [ "$(json "sum(a.get('name') == '$R_NAME' for a in d)")" = 0 ] || fail "an app called $R_NAME exists: run Block 9 first"
 api GET /projects; [ "$R_STATUS" = 200 ] || fail "listing projects answered $R_STATUS"
@@ -247,13 +203,14 @@ rm -f "$R_DIR/body.json"
 BLOCK
 ```
 
-## Block 5: build and deploy it
+## Block 3: Coolify builds and deploys it
 
-Waits up to 20 minutes.
+Waits up to 20 minutes. The build fails on its own if the database tools cannot run in the image.
+Pages that read the database will not work yet: Block 4 creates the tables.
 
 ```bash
 bash <<'BLOCK'
-. /root/tpg-rehearsal/lib.sh; load; block 5
+. /root/tpg-rehearsal/lib.sh; load; block 3
 api POST "/deploy?uuid=$REH_UUID"
 if [ "$R_STATUS" = 405 ]; then api GET "/deploy?uuid=$REH_UUID"; fi
 [ "$R_STATUS" = 200 ] || fail "starting the deploy answered $R_STATUS: $(cat "$R_DIR/api.json")"
@@ -277,6 +234,52 @@ fail "the deployment ended as '$state'. Its full log is in Coolify under $R_NAME
 BLOCK
 ```
 
+## Block 4: run the go-live copy and verification on the copy
+
+Runs inside the rehearsal app's container, with the tools that are part of the image. Then keeps that
+image under the name `tpg-release-tools`, so go-live can run exactly what was tested here.
+
+```bash
+bash <<'BLOCK'
+. /root/tpg-rehearsal/lib.sh; load; block 4
+app=$(reh_container); [ -n "$app" ] || fail "the rehearsal app's container is not running"
+case "$(docker exec "$app" printenv DATABASE_URI </dev/null)" in */"$R_DB" | */"$R_DB"\?*) ;; *) fail "the app does not point at $R_DB" ;; esac
+docker exec "$app" node cms/cutover.mjs </dev/null 2>&1 | tee "$R_DIR/cutover.log"
+grep -q '^CUTOVER_OK' "$R_DIR/cutover.log" || fail "the copy or its verification did not pass"
+grep -Eq '^ok +media files' "$R_DIR/cutover.log" || fail "not every image answered on $R_MEDIA"
+[ -z "$(db -d tpg -c "select 1 from information_schema.schemata where schema_name='cms'")" ] || fail "the live database has a cms schema"
+echo "the live database is unchanged"
+image=$(docker inspect -f '{{.Config.Image}}' "$app")
+docker tag "$image" "tpg-release-tools:${image##*:}"
+echo "kept for go-live: tpg-release-tools:${image##*:}"
+BLOCK
+```
+
+## Block 5: prove the R2 key is read-only
+
+Reads one existing image's details, then asks to delete a name that does not exist. A read-only key
+must be refused (403), so nothing in the bucket can change either way.
+
+```bash
+bash <<'BLOCK'
+. /root/tpg-rehearsal/lib.sh; load; block 5
+app=$(reh_container); [ -n "$app" ] || fail "the rehearsal app's container is not running"
+file=$(db -d "$R_DB" -c 'select filename from cms.media order by id limit 1')
+docker exec -e FILE="$file" "$app" node -e '
+const { S3Client, HeadObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3")
+const e = process.env
+const s3 = new S3Client({ endpoint: e.R2_ENDPOINT, region: "auto", forcePathStyle: true,
+  credentials: { accessKeyId: e.R2_ACCESS_KEY_ID, secretAccessKey: e.R2_SECRET_ACCESS_KEY } })
+const status = (sent) => sent.then((r) => r.$metadata.httpStatusCode, (x) => x.$metadata?.httpStatusCode ?? x.message)
+;(async () => {
+  const read = await status(s3.send(new HeadObjectCommand({ Bucket: e.R2_BUCKET, Key: e.FILE })))
+  const remove = await status(s3.send(new DeleteObjectCommand({ Bucket: e.R2_BUCKET, Key: "rehearsal-no-such-file-" + Date.now() })))
+  console.log("read=" + read + " (want 200)  delete=" + remove + " (want 403)")
+  process.exit(read === 200 && remove === 403 ? 0 : 1)
+})()' </dev/null
+BLOCK
+```
+
 ## Block 6: check the running copy
 
 ```bash
@@ -286,6 +289,10 @@ for i in $(seq 1 36); do [ "$(http "$R_URL/api/health/" || true)" = 200 ] && bre
 [ "$(http "$R_URL/api/health/")" = 200 ] || fail "$R_URL does not answer (a certificate can take a few minutes: run this block again)"
 curl -s -D "$R_DIR/head.txt" -o "$R_DIR/home.html" --max-time 30 "$R_URL/"
 grep -qi '^x-robots-tag: *noindex' "$R_DIR/head.txt" || fail "the copy is not marked noindex"
+for header in strict-transport-security x-content-type-options x-frame-options referrer-policy content-security-policy; do
+  grep -qi "^$header:" "$R_DIR/head.txt" || fail "no $header header"
+done
+grep -i '^content-security-policy:' "$R_DIR/head.txt" | grep -qF "$R_MEDIA" || fail "the security policy does not allow images from $R_MEDIA"
 if grep -Eq 'googletagmanager|flowetra\.com' "$R_DIR/home.html"; then fail "analytics is loading on the copy"; fi
 for path in / /tool/chatgpt/ /style/ /contact/ /submit/ /privacy/ /api/v1/meta/ /sitemap.xml /admin/login/; do
   code=$(http "$R_URL$path"); echo "$code $path"; [ "$code" = 200 ] || fail "$path answered $code"
@@ -392,7 +399,9 @@ On `https://tpg-rehearsal.77.216.249.58.sslip.io`, after Block 8:
 
 - [ ] From your phone (mobile data), send one message from `/contact/`. **It must be accepted.** If it
       is refused, the app sees every visitor as the same address: report that.
-- [ ] Sign in at `/admin/` with each admin account. Sign out again.
+- [ ] Sign in at `/admin/` with each admin account. Your current passwords still work. Sign out again.
+- [ ] A wrong password takes about a second and is refused.
+- [ ] Create a visitor account at `/register/`, save a prompt, sign out.
 - [ ] Media shows the images. A prompt page looks right, with its reference thumbnail.
 - [ ] Send a prompt with an image from `/submit/`. It appears under Submissions with its picture.
 - [ ] Uploading an image in Media **fails** with "Something went wrong". That is the read-only key
@@ -401,7 +410,8 @@ On `https://tpg-rehearsal.77.216.249.58.sslip.io`, after Block 8:
 
 ## Block 9: remove everything
 
-Safe to run at any point, and again if it fails.
+Safe to run at any point, and again if it fails. It leaves one thing: the image tagged
+`tpg-release-tools`, which holds no secrets and is used at go-live.
 
 ```bash
 bash <<'BLOCK'
@@ -424,7 +434,6 @@ db -d postgres -c "DROP DATABASE IF EXISTS $R_DB WITH (FORCE)" >/dev/null
 db -d postgres -c "DROP ROLE IF EXISTS $R_DB" >/dev/null
 [ -z "$(db -d postgres -c "select 1 from pg_database where datname='$R_DB' union all select 1 from pg_roles where rolname='$R_DB'")" ] || fail "the database or login is still there"
 echo "database and login removed"
-docker rmi tpg-migrator:rehearsal >/dev/null 2>&1 || true
 [ "$(http "$R_PROD_URL/")" = 200 ] || fail "the live site does not answer 200"
 rm -rf "$R_DIR"
 echo "removed $R_DIR (keys, copy of the code, logs). Live site: 200"

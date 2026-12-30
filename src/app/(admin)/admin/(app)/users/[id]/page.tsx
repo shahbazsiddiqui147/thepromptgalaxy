@@ -5,6 +5,7 @@ import { deleteUserAction, saveUserAction } from '@/lib/admin/actions/users'
 import { one, readId, type SearchParams } from '@/lib/admin/http'
 import { getUser } from '@/lib/admin/people'
 import { requireAdmin } from '@/lib/admin/session'
+import { MIN_PASSWORD } from '@/lib/admin/people'
 import { ActionForm, ConfirmForm, SavedNote, SubmitButton } from '@/components/dashboard/ui'
 
 export const metadata: Metadata = { title: 'Edit user' }
@@ -42,7 +43,7 @@ export default async function EditUserPage({ params, searchParams }: { params: P
         ) : (
           <div className="field">
             <label htmlFor="user-password">New password</label>
-            <input id="user-password" className="input" name="password" type="password" autoComplete="new-password" minLength={8} placeholder="Leave blank to keep the current password" />
+            <input id="user-password" className="input" name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD} placeholder="Leave blank to keep the current password" />
           </div>
         )}
         <SubmitButton>Save</SubmitButton>

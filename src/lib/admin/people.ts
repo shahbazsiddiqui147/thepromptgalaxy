@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from '@/lib/auth/password'
 import { endAdminSessions } from './auth'
 import { AdminError } from './errors'
 
-export const MIN_PASSWORD = 8
+export const MIN_PASSWORD = 12
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function listUsers() {
