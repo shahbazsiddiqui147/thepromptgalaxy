@@ -20,7 +20,7 @@ documentation only.
 
 | # | Step | Who | Changes on the server |
 | --- | --- | --- | --- |
-| C0 | Checks, and a saved copy of the tools image | bot | none to the live site |
+| C0 | Checks; hold and save the rollback and tools images | bot | nothing on the live site: an image tag, two stopped containers, two files |
 | C1 | Content freeze, then backup and a record of what the site serves now | owner, bot | a backup file |
 | C2 | Set `SESSION_SECRET` | bot | one new variable; no restart |
 | C3 | The go-live copy, into new `cms` tables | bot | new tables the running site does not read |
@@ -206,11 +206,18 @@ grep -q '^R_NET=' "$R_DIR/state.env" || fail "the tools image cannot reach the d
 echo "the tools image reaches the database"
 
 echo "accounts now: $(db -d tpg -c 'select count(*) from public.users') admin, $(db -d tpg -c 'select count(*) from public.customers') visitor"
-if docker images --format '{{.Repository}}:{{.Tag}}' | grep "$R_APP.*$R_OLD" >/dev/null; then
-  echo "rollback image for $R_OLD: present"
-else
-  echo "note: no image of $R_OLD on the server, so rollback would rebuild it (about 5 minutes)"
-fi
+rollback=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$R_APP:$R_OLD" || true)
+[ -n "$rollback" ] || fail "the image of $R_OLD is not on the server: there would be no quick rollback"
+docker tag "$rollback" "tpg-rollback:$R_OLD"
+printf 'R_ROLLBACK=%q\n' "$rollback" >> "$R_DIR/state.env"
+# A tag alone does not stop Coolify's cleanup, which deletes unused images that belong to no app. A
+# stopped container does: Docker will not delete an image a container uses. The label keeps the cleanup
+# from removing the container itself.
+hold() { docker container inspect "$1" >/dev/null 2>&1 || docker create --name "$1" --network none --label coolify.managed=false "$2" >/dev/null; }
+hold tpg-hold-rollback "tpg-rollback:$R_OLD"
+hold tpg-hold-tools "$(tools_image)"
+docker save "tpg-rollback:$R_OLD" | gzip > "$R_BACKUPS/tpg-rollback-$R_OLD.tar.gz"
+echo "rollback image: tagged tpg-rollback:$R_OLD, held and saved"
 BLOCK
 ```
 
@@ -351,8 +358,13 @@ The rehearsal could not test these: it had a read-only image key and no analytic
 - [ ] Accept the cookie bar with the browser console open: no "Content Security Policy" errors. The
       visit shows in Flowetra and in GA4's realtime report.
 
+**Analytics blocked by the new security policy is fixed forward, not rolled back.** If the console shows
+"Content Security Policy" errors for GTM, GA4 or Flowetra, send the whole error lines. Claude adds the
+addresses to `src/lib/security/csp.ts`, tests it, and pushes to `coolify` on the owner's OK. Roll back
+only if pages or the admin are broken.
+
 Then lift the content freeze and delete `/root/tpg-cutover/coolify.header`. Keep the rest of
-`/root/tpg-cutover`, the backups, the tools image and `PAYLOAD_SECRET` until phase 8.
+`/root/tpg-cutover`, the backups, both `tpg-hold-` containers and `PAYLOAD_SECRET` until phase 8.
 
 Later, with the orange cloud (SSL/TLS on Full (strict)): set `TRUST_CF_CONNECTING_IP=true` in the
 same sitting and restart. Never before: anyone could then forge the header and pass the form limits.
@@ -360,7 +372,8 @@ same sitting and restart. Never before: anyone could then forge the header and p
 ## Rolling back
 
 Roll back if C5 fails and the cause is not clear and fixed within 15 minutes, or if neither admin can
-sign in. The old tables are never written by this plan, so the old site comes back as it was at C3.
+sign in. A blocked analytics tool is not a reason by itself (see C6). The old tables are never written
+by this plan, so the old site comes back as it was at C3.
 
 ### Stopping before the merge
 
@@ -382,8 +395,19 @@ BLOCK
 
 ### R1: put the old container back (no build)
 
-In Coolify: `thepromptgalaxy-web`, the **Rollback** tab, then roll back to the image tagged
-`73c1e40`. This has not been tried on this server. If there is no such image, skip to R2.
+First make sure the image still has the name Coolify knows it by:
+
+```bash
+bash <<'BLOCK'
+. /root/tpg-cutover/lib.sh; . /root/tpg-cutover/state.env; block R1
+docker tag "tpg-rollback:$R_OLD" "$R_ROLLBACK"
+echo "tagged $R_ROLLBACK"
+BLOCK
+```
+
+Then in Coolify: `thepromptgalaxy-web`, the **Rollback** tab, and roll back to the image tagged
+`73c1e40`. This has not been tried on this server. If the image is gone altogether, `docker load -i
+/root/backups/tpg-rollback-73c1e40.tar.gz` and run the block again. If Coolify will not do it, skip to R2.
 
 ### R2: make `coolify` match (always, after R1 or instead of it)
 
