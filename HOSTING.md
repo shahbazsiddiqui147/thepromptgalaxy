@@ -9,7 +9,7 @@ thepromptgalaxy.com (Next.js 16, with its own admin and database layer) runs on 
 | Coolify project / environment | My first project / production |
 | App | `thepromptgalaxy-web`, uuid `het0plxrqlygpnat0zmtnkfu` |
 | Repo / branch | `shahbazsiddiqui147/thepromptgalaxy` (public), branch **`coolify`** |
-| Build | Dockerfile build pack (Node 22 alpine, pnpm, Next standalone), port 3000, health check `/api/health/` (the trailing slash matters) |
+| Build | Dockerfile build pack (Node 22 alpine, pnpm, Next standalone), port 3000, health check `/api/health/` (the trailing slash matters) on host `127.0.0.1`, not `localhost` |
 | Memory limit | 3 GB at runtime. The build uses a 6 GB Node heap. |
 | Database | `thepromptgalaxy-db`, uuid `6vfbj6mvs9r8lcetozucbvv5`, PostgreSQL 17, internal only. Copied from Neon on Dec 13, 2026. |
 | Volume | `het0plxrqlygpnat0zmtnkfu-tpg-image-cache` mounted at `/app/.next/cache/images` (Next image cache) |

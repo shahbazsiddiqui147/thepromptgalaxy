@@ -166,14 +166,21 @@ project=$(json "next((p['uuid'] for p in d if p['name'] == '$R_PROJECT'), '')")
 api GET /servers; [ "$R_STATUS" = 200 ] || fail "listing servers answered $R_STATUS"
 [ "$(json "len(d)")" = 1 ] || fail "expected exactly one server"
 server=$(json "d[0]['uuid']")
+# The same start period as the live app, so the copy is checked the way the release will be.
+api GET "/applications/$R_PROD_APP"; [ "$R_STATUS" = 200 ] || fail "reading the live app answered $R_STATUS"
+start=$(json "d.get('health_check_start_period') or ''")
+if [ -n "$start" ]; then from="as on the live app"; else start=60; from="the live app reports none"; fi
+echo "health check: host 127.0.0.1, start period ${start}s ($from)"
 
-P="$project" S="$server" REPO="${R_REPO%.git}" BRANCH="$R_BRANCH" NAME="$R_NAME" URL="$R_URL" python3 -c '
+P="$project" S="$server" REPO="${R_REPO%.git}" BRANCH="$R_BRANCH" NAME="$R_NAME" URL="$R_URL" START="$start" python3 -c '
 import json, os
 e = os.environ
 print(json.dumps({"project_uuid": e["P"], "server_uuid": e["S"], "environment_name": "production",
   "git_repository": e["REPO"], "git_branch": e["BRANCH"], "build_pack": "dockerfile", "ports_exposes": "3000",
   "name": e["NAME"], "domains": e["URL"], "instant_deploy": False, "limits_memory": "1g",
-  "health_check_enabled": True, "health_check_path": "/api/health/", "health_check_port": "3000"}))' > "$R_DIR/body.json"
+  "health_check_enabled": True, "health_check_path": "/api/health/", "health_check_port": "3000",
+  # Never localhost, the Coolify default: in the container that is ::1, and the server listens on IPv4 only.
+  "health_check_host": "127.0.0.1", "health_check_start_period": int(e["START"])}))' > "$R_DIR/body.json"
 api POST /applications/public "$R_DIR/body.json"
 [ "$R_STATUS" = 201 ] || fail "creating the app answered $R_STATUS: $(cat "$R_DIR/api.json")"
 app=$(json "d['uuid']"); save REH_UUID "$app"; echo "app created: $app"

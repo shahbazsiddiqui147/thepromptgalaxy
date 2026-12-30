@@ -28,14 +28,18 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
 
 ## Cutover
 
-1. Use the image the rehearsal built and tested. Its tag is the commit, which must be the one being
-   released:
+1. Use the image the rehearsal built and tested. Its tag is the commit it was built from, which must
+   be the one being released, or differ from it only in documentation:
 
    ```bash
    docker images tpg-release-tools
    ```
 
-   If it is gone (Coolify's cleanup can remove unused images) or the branch has moved on, run the
+   ```bash
+   git diff --stat <tag> <release commit> -- . ':!docs' ':!HOSTING.md'    # must print nothing
+   ```
+
+   If the image is gone (Coolify's cleanup can remove unused images) or the code has changed, run the
    rehearsal's Blocks 0, B and 1 to 4 again, then Block 9.
 
 2. Create the `cms` tables, copy the data and prove the copy. The running site only reads `public`, so
@@ -52,7 +56,12 @@ Server names and ids are in [HOSTING.md](../HOSTING.md).
 
    Continue only if it ends with `VERIFY_OK` and `CUTOVER_OK`, and the `media files` line says `ok`.
 
-3. On the owner's OK, merge the release branch into `coolify`. It deploys.
+3. Check the **live** app's health check in Coolify, because the new image is checked with these
+   settings: path `/api/health/` (with the slash), port `3000`, host `127.0.0.1`, start period left
+   as it is. A host of `localhost` fails the deploy: in the container it is `::1`, and the server
+   listens on IPv4 only.
+
+4. On the owner's OK, merge the release branch into `coolify`. It deploys.
 
 ## After
 

@@ -10,7 +10,7 @@ because `NEXT_OUTPUT` is unset there, builds exactly as before.
 | Build | `docker build -t thepromptgalaxy .` (Coolify: Dockerfile build pack, repo root, branch `coolify`) |
 | Start | `node server.js` (already the image `CMD`) |
 | Port | `3000` (env `PORT`; the image sets `HOSTNAME=0.0.0.0`) |
-| Health check | `GET /api/health/` with the trailing slash (`trailingSlash: true` redirects `/api/health`) |
+| Health check | `GET /api/health/` with the trailing slash (`trailingSlash: true` redirects `/api/health`). Host `127.0.0.1`, not `localhost`, which is `::1` in the container |
 | Build memory | the image caps Node at 6 GB (`--max-old-space-size=6144`); give the builder ~8 GB free |
 
 The build needs **no** database or secret. `DATABASE_URI` and `PAYLOAD_SECRET` are set to placeholders
